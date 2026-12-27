@@ -10,6 +10,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <!-- 全球即時總瀏覽次數與總訪客數統計 (Busuanzi 不蒜子，GitHub Pages 直接生效) -->
+    <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
     <style>
         * {
             box-sizing: border-box;
@@ -127,13 +129,20 @@
             </div>
 
             <!-- 右側生命值與音效按鈕 -->
+            <!-- 右側生命值、音效、暫停按鈕與全球統計 -->
             <div class="flex flex-col items-end gap-1.5">
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1.5">
                     <div id="livesContainer" class="flex items-center gap-0.5 bg-[#fffaf0]/95 border-2 border-[#d35400] rounded-full px-2.5 py-1 shadow-md">
                         <span class="text-lg leading-none">🥚</span>
                         <span class="text-lg leading-none">🥚</span>
                         <span class="text-lg leading-none">🥚</span>
                     </div>
+                    <button id="pauseBtn" class="hidden pointer-events-auto w-9 h-9 rounded-full bg-[#fffaf0]/95 border-2 border-[#d35400] flex items-center justify-center shadow-md text-[#5c4033] cursor-pointer" aria-label="暫停遊戲">
+                        <svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor">
+                            <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+                            <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+                        </svg>
+                    </button>
                     <button id="muteBtn" class="pointer-events-auto w-9 h-9 rounded-full bg-[#fffaf0]/95 border-2 border-[#d35400] flex items-center justify-center shadow-md text-[#5c4033] cursor-pointer" aria-label="切換音效">
                         <svg id="soundOnIcon" viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
@@ -146,6 +155,13 @@
                             <line x1="17" y1="9" x2="23" y2="15"></line>
                         </svg>
                     </button>
+                </div>
+                <!-- 全球總瀏覽與總訪客統計（所有人總和） -->
+                <div class="flex items-center gap-1.5 bg-[#2c1e16]/80 text-[#fffaf0] text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-[#d35400]/60 shadow">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#2ecc71] animate-pulse"></span>
+                    <span id="busuanzi_container_site_uv">訪客 <span id="busuanzi_value_site_uv" class="text-[#feca57]">--</span></span>
+                    <span class="opacity-40">|</span>
+                    <span id="busuanzi_container_site_pv">總瀏覽 <span id="busuanzi_value_site_pv" class="text-[#feca57]">--</span></span>
                 </div>
             </div>
         </div>
@@ -257,6 +273,21 @@
             </div>
         </div>
 
+        <!-- 暫停畫面覆蓋層 -->
+        <div id="pauseScreen" class="absolute inset-0 z-40 bg-[#2c1e16]/75 backdrop-blur-[3px] flex items-center justify-center p-5 hidden">
+            <div class="bg-[#fffaf0] border-4 border-[#d35400] rounded-3xl p-6 max-w-[300px] w-full text-center shadow-2xl flex flex-col items-center gap-3">
+                <div class="text-4xl">☕</div>
+                <h2 class="text-2xl font-black text-[#c0392b]">暫停中</h2>
+                <p class="text-xs font-bold text-[#7c5c43]">阿嬤幫你把火轉小了，休息一下吧～</p>
+                <button id="resumeBtn" class="start-btn w-full py-3 rounded-2xl border-2 border-[#fff8e1] text-white font-black text-lg tracking-wider cursor-pointer">
+                    繼續煎蛋
+                </button>
+                <button id="pauseRestartBtn" class="w-full py-2.5 rounded-2xl bg-[#f4efe6] border-2 border-[#e0d3c1] text-[#5c4033] font-black text-sm cursor-pointer">
+                    重新開始
+                </button>
+            </div>
+        </div>
+
         <!-- 遊戲結束結算畫面覆蓋層 -->
         <div id="gameOverScreen" class="absolute inset-0 z-40 bg-[#2c1e16]/80 backdrop-blur-[3px] flex items-center justify-center p-5 hidden">
             <div class="bg-[#fffaf0] border-4 border-[#c0392b] rounded-3xl p-6 max-w-[360px] w-full text-center shadow-2xl flex flex-col items-center">
@@ -284,7 +315,27 @@
                 </button>
             </div>
         </div>
+
+        <!-- 暫停畫面覆蓋層 -->
+        <div id="pauseScreen" class="absolute inset-0 z-40 bg-[#2c1e16]/70 backdrop-blur-[3px] flex items-center justify-center p-5 hidden">
+            <div class="bg-[#fffaf0] border-4 border-[#e67e22] rounded-3xl p-6 max-w-[300px] w-full text-center shadow-2xl flex flex-col items-center">
+                <div class="text-4xl mb-2">⏸️</div>
+                <h2 class="text-2xl font-black text-[#c0392b] mb-2">休息一下！</h2>
+                <p class="text-xs font-bold text-[#7c5c43] mb-5">阿嬤幫你先把火關小囉～</p>
+                <div class="w-full flex flex-col gap-2.5">
+                    <button id="resumeBtn" class="start-btn w-full py-3 rounded-2xl border-2 border-[#fff8e1] text-white font-black text-lg tracking-wider cursor-pointer">
+                        繼續煎蛋
+                    </button>
+                    <button id="pauseRestartBtn" class="w-full py-2.5 rounded-2xl bg-[#f4efe6] border-2 border-[#d4c3b0] text-[#5c4033] font-black text-base cursor-pointer">
+                        重新開始
+                    </button>
+                </div>
+            </div>
+        </div>
     </div>
+
+    <!-- 不蒜子 Busuanzi 免費全站總瀏覽次數統計 -->
+    <script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
 
     <script>
         class KitchenAudio {
@@ -484,6 +535,10 @@
         const bestDisplay = document.getElementById('bestDisplay');
         const livesContainer = document.getElementById('livesContainer');
         const eggTypeBadge = document.getElementById('eggTypeBadge');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const pauseScreen = document.getElementById('pauseScreen');
+        const resumeBtn = document.getElementById('resumeBtn');
+        const pauseRestartBtn = document.getElementById('pauseRestartBtn');
         const muteBtn = document.getElementById('muteBtn');
         const soundOnIcon = document.getElementById('soundOnIcon');
         const soundOffIcon = document.getElementById('soundOffIcon');
@@ -673,10 +728,30 @@
             powerBarContainer.classList.add('opacity-0');
             flipBtn.classList.remove('pressed');
             startScreen.classList.add('hidden');
+            pauseScreen.classList.add('hidden');
             gameOverScreen.classList.add('hidden');
+            pauseBtn.classList.remove('hidden');
             pickNextEgg();
             showMomQuote('start');
             audio.setSizzle(true, 0.3);
+        }
+
+        function togglePause() {
+            if (state === 'playing') {
+                state = 'paused';
+                isCharging = false;
+                audio.stopCharge();
+                audio.setSizzle(false);
+                powerBarContainer.classList.add('opacity-0');
+                flipBtn.classList.remove('pressed');
+                setGrandmaMood('idle');
+                pauseScreen.classList.remove('hidden');
+            } else if (state === 'paused') {
+                state = 'playing';
+                lastTime = 0;
+                pauseScreen.classList.add('hidden');
+                if (!egg.inAir && !isCompletingEgg) audio.setSizzle(true, 0.3);
+            }
         }
 
         function endGame() {
@@ -684,6 +759,8 @@
             isCharging = false; isCompletingEgg = false;
             if (completeTimer) { clearTimeout(completeTimer); completeTimer = null; }
             audio.stopCharge(); audio.setSizzle(false);
+            pauseBtn.classList.add('hidden');
+            pauseScreen.classList.add('hidden');
             if (score > bestScore) {
                 bestScore = score;
                 try { localStorage.setItem(STORAGE_KEY, String(bestScore)); } catch (e) {}
@@ -735,6 +812,7 @@
         }
 
         function update(dt) {
+            if (state === 'paused') return;
             flameTime += dt;
             panAngle += (0 - panAngle) * Math.min(1, dt * 10);
             panShake = Math.max(0, panShake - dt * 18);
@@ -1011,7 +1089,7 @@
             if (!lastTime) lastTime = ts;
             const dt = Math.min(0.05, (ts - lastTime) / 1000);
             lastTime = ts;
-            update(dt);
+            if (state !== 'paused') update(dt);
             drawKitchenBackground(); drawPan(); drawEgg(); drawParticles(); drawCookGauge();
             requestAnimationFrame(gameLoop);
         }
@@ -1021,10 +1099,20 @@
         window.addEventListener('mouseup', () => { if (Date.now() - lastTouchTime < 400) return; releaseFlip(); });
         flipBtn.addEventListener('touchstart', (e) => { lastTouchTime = Date.now(); e.preventDefault(); startCharging(); }, { passive: false });
         window.addEventListener('touchend', () => { if (!isCharging) return; lastTouchTime = Date.now(); releaseFlip(); });
-        window.addEventListener('keydown', (e) => { if (e.code === 'Space' && !e.repeat) { e.preventDefault(); if (state === 'playing') startCharging(); } });
+        window.addEventListener('keydown', (e) => {
+            if ((e.code === 'KeyP' || e.code === 'Escape') && (state === 'playing' || state === 'paused')) {
+                e.preventDefault();
+                togglePause();
+                return;
+            }
+            if (e.code === 'Space' && !e.repeat) { e.preventDefault(); if (state === 'playing') startCharging(); }
+        });
         window.addEventListener('keyup', (e) => { if (e.code === 'Space') { e.preventDefault(); releaseFlip(); } });
         startBtn.addEventListener('click', startGame);
         restartBtn.addEventListener('click', startGame);
+        pauseBtn.addEventListener('click', togglePause);
+        resumeBtn.addEventListener('click', togglePause);
+        pauseRestartBtn.addEventListener('click', startGame);
         muteBtn.addEventListener('click', () => {
             audio.init();
             const isMuted = audio.toggleMute();
@@ -1040,5 +1128,7 @@
             requestAnimationFrame(gameLoop);
         };
     </script>
+    <!-- 引入不蒜子全球統計腳本（自動累計所有人的總瀏覽次數與訪客數） -->
+    <script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
 </body>
 </html>
