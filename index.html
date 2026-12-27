@@ -101,9 +101,17 @@
             width: 100%;
             height: 100%;
         }
+        /* 手機動態視窗高度，避免被瀏覽器網址列或底部小白條遮住 */
+        .app-shell {
+            height: 100vh;
+            height: 100dvh;
+        }
+        .controls-safe {
+            padding-bottom: max(14px, env(safe-area-inset-bottom));
+        }
     </style>
 </head>
-<body class="w-screen h-screen flex items-center justify-center">
+<body class="w-screen app-shell flex items-center justify-center">
     <div id="gameContainer" class="relative w-full h-full max-w-[480px] max-h-[860px] bg-[#2c1e16] overflow-hidden shadow-2xl flex flex-col">
         <!-- 頂部狀態列 (HUD) -->
         <div class="absolute top-0 left-0 right-0 z-30 p-3 flex items-start justify-between pointer-events-none">
@@ -225,24 +233,24 @@
         <canvas id="gameCanvas" class="w-full h-full flex-1"></canvas>
 
         <!-- 底部操作控制區 -->
-        <div id="controlsArea" class="absolute bottom-0 left-0 right-0 z-20 pb-5 pt-2 px-5 flex flex-col items-center justify-end pointer-events-none">
-            <div id="powerBarContainer" class="w-full max-w-[260px] mb-3 opacity-0 transition-opacity duration-150">
+        <div id="controlsArea" class="controls-safe absolute bottom-0 left-0 right-0 z-20 pt-2 px-4 flex flex-col items-center justify-end pointer-events-none">
+            <div id="powerBarContainer" class="w-full max-w-[260px] mb-2 opacity-0 transition-opacity duration-150">
                 <div class="flex justify-between text-[11px] font-black text-white drop-shadow mb-1 px-1">
                     <span>翻蛋力道</span>
                     <span id="powerLabel">剛好 180°</span>
                 </div>
-                <div class="h-4 w-full bg-[#3e2723]/80 rounded-full p-0.5 border-2 border-white/80 shadow-lg relative overflow-hidden">
+                <div class="h-3.5 w-full bg-[#3e2723]/80 rounded-full p-0.5 border-2 border-white/80 shadow-lg relative overflow-hidden">
                     <div class="absolute top-0 bottom-0 left-[42%] w-[24%] bg-[#2ecc71]/40 border-x border-[#2ecc71]"></div>
                     <div id="powerFill" class="h-full w-0 rounded-full bg-gradient-to-r from-[#f1c40f] via-[#2ecc71] to-[#e74c3c]"></div>
                 </div>
             </div>
 
-            <button id="flipBtn" class="game-btn pointer-events-auto w-full max-w-[260px] py-3.5 rounded-2xl border-2 border-[#fff3cd] text-white font-black text-xl tracking-wider flex items-center justify-center gap-2 cursor-pointer">
+            <button id="flipBtn" class="game-btn pointer-events-auto w-full max-w-[260px] py-2.5 sm:py-3.5 rounded-2xl border-2 border-[#fff3cd] text-white font-black text-lg sm:text-xl tracking-wider flex items-center justify-center gap-2 cursor-pointer">
                 <span>🍳</span>
                 <span>按住蓄力・翻蛋！</span>
             </button>
-            <div class="mt-1.5 text-[11px] font-bold text-white/85 drop-shadow">
-                電腦也可按住「空白鍵」再放開
+            <div class="mt-1 text-[10px] sm:text-[11px] font-bold text-white/85 drop-shadow">
+                手機按住畫面任意處也可以翻蛋喔
             </div>
         </div>
 
@@ -1075,8 +1083,10 @@
 
         let lastTouchTime = 0;
         flipBtn.addEventListener('mousedown', (e) => { if (Date.now() - lastTouchTime < 400) return; e.preventDefault(); startCharging(); });
+        canvas.addEventListener('mousedown', (e) => { if (Date.now() - lastTouchTime < 400) return; e.preventDefault(); startCharging(); });
         window.addEventListener('mouseup', () => { if (Date.now() - lastTouchTime < 400) return; releaseFlip(); });
         flipBtn.addEventListener('touchstart', (e) => { lastTouchTime = Date.now(); e.preventDefault(); startCharging(); }, { passive: false });
+        canvas.addEventListener('touchstart', (e) => { lastTouchTime = Date.now(); e.preventDefault(); startCharging(); }, { passive: false });
         window.addEventListener('touchend', () => { if (!isCharging) return; lastTouchTime = Date.now(); releaseFlip(); });
         window.addEventListener('keydown', (e) => {
             if ((e.code === 'KeyP' || e.code === 'Escape') && (state === 'playing' || state === 'paused')) {
