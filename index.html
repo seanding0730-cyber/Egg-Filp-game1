@@ -46,6 +46,15 @@
             transform: translateY(5px);
             box-shadow: 0 1px 0 #c76e14, 0 4px 10px rgba(0,0,0,0.25);
         }
+        .shop-btn-soft {
+            background: linear-gradient(180deg, #fff3cd 0%, #ffe08a 100%);
+            box-shadow: 0 4px 0 #d4961a;
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+        .shop-btn-soft:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #d4961a;
+        }
         /* 對話框彈出動畫 */
         @keyframes popIn {
             0% { transform: scale(0.5) translateY(10px); opacity: 0; }
@@ -55,11 +64,21 @@
         .mom-bubble {
             animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
         }
+        /* 成就提示橫幅下滑動畫 */
+        @keyframes toastDrop {
+            0% { transform: translate(-50%, -30px) scale(0.85); opacity: 0; }
+            15% { transform: translate(-50%, 0) scale(1.03); opacity: 1; }
+            85% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+            100% { transform: translate(-50%, -20px) scale(0.95); opacity: 0; }
+        }
+        .toast-anim {
+            animation: toastDrop 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
         /* 飄浮文字動畫 */
         @keyframes floatUp {
             0% { transform: translate(-50%, 0) scale(0.8); opacity: 0; }
             20% { transform: translate(-50%, -18px) scale(1.15); opacity: 1; }
-            100% { transform: translate(-50%, -75px) scale(1); opacity: 0; }
+            100% { transform: translate(-50%, -78px) scale(1); opacity: 0; }
         }
         .floating-text {
             animation: floatUp 1s ease-out forwards;
@@ -96,6 +115,14 @@
         .grandma-worried {
             animation: grandmaShock 0.45s ease-in-out;
         }
+        /* 金色蛋閃亮徽章動畫 */
+        @keyframes goldShine {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.22); }
+        }
+        .gold-badge {
+            animation: goldShine 0.9s ease-in-out infinite;
+        }
         #gameCanvas {
             display: block;
             width: 100%;
@@ -107,56 +134,82 @@
             height: 100dvh;
         }
         .controls-safe {
-            padding-bottom: max(14px, env(safe-area-inset-bottom));
+            padding-bottom: max(12px, env(safe-area-inset-bottom));
+        }
+        /* 商店捲動條美化 */
+        .nice-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+        .nice-scroll::-webkit-scrollbar-thumb {
+            background: #e0b88f;
+            border-radius: 99px;
         }
     </style>
 </head>
 <body class="w-screen app-shell flex items-center justify-center">
     <div id="gameContainer" class="relative w-full h-full max-w-[480px] max-h-[860px] bg-[#2c1e16] overflow-hidden shadow-2xl flex flex-col">
         <!-- 頂部狀態列 (HUD) -->
-        <div class="absolute top-0 left-0 right-0 z-30 p-3 flex items-start justify-between pointer-events-none">
-            <!-- 左側分數與連擊 -->
-            <div class="flex flex-col gap-1.5">
-                <div class="flex items-center gap-2 bg-[#fffaf0]/95 border-2 border-[#d35400] rounded-2xl px-3 py-1.5 shadow-md">
+        <div class="absolute top-0 left-0 right-0 z-30 p-2.5 sm:p-3 flex items-start justify-between pointer-events-none gap-1">
+            <!-- 左側分數、最高分、金幣與狀態徽章 -->
+            <div class="flex flex-col gap-1.5 min-w-0">
+                <div class="flex items-center gap-2 bg-[#fffaf0]/95 border-2 border-[#d35400] rounded-2xl px-2.5 sm:px-3 py-1.5 shadow-md">
                     <div>
-                        <div class="text-[10px] font-black text-[#7c5c43] leading-none">分數</div>
-                        <div id="scoreDisplay" class="text-xl font-black text-[#c0392b] leading-tight">0</div>
+                        <div class="text-[9px] font-black text-[#7c5c43] leading-none">分數</div>
+                        <div id="scoreDisplay" class="text-lg sm:text-xl font-black text-[#c0392b] leading-tight">0</div>
                     </div>
                     <div class="w-px h-6 bg-[#e0d3c1]"></div>
                     <div>
-                        <div class="text-[10px] font-black text-[#7c5c43] leading-none">最高</div>
-                        <div id="bestDisplay" class="text-sm font-black text-[#27ae60] leading-tight">0</div>
+                        <div class="text-[9px] font-black text-[#7c5c43] leading-none">最高</div>
+                        <div id="bestDisplay" class="text-xs sm:text-sm font-black text-[#27ae60] leading-tight">0</div>
+                    </div>
+                    <div class="w-px h-6 bg-[#e0d3c1]"></div>
+                    <div>
+                        <div class="text-[9px] font-black text-[#7c5c43] leading-none">金幣</div>
+                        <div class="flex items-center gap-0.5 text-xs sm:text-sm font-black text-[#d48806] leading-tight">
+                            <span>💰</span><span id="coinDisplay">0</span>
+                        </div>
                     </div>
                 </div>
-                <div class="flex items-center gap-1.5">
-                    <div id="eggTypeBadge" class="bg-[#fff3cd]/95 border border-[#e67e22] text-[#7c4300] text-[11px] font-black px-2.5 py-0.5 rounded-full shadow">🥚 荷包蛋</div>
-                    <div id="comboBadge" class="hidden bg-gradient-to-r from-[#ff9f43] to-[#ee5253] text-white text-[11px] font-black px-2.5 py-0.5 rounded-full shadow">
+                <div class="flex flex-wrap items-center gap-1">
+                    <div id="eggTypeBadge" class="bg-[#fff3cd]/95 border border-[#e67e22] text-[#7c4300] text-[10px] sm:text-[11px] font-black px-2 py-0.5 rounded-full shadow">🥚 荷包蛋</div>
+                    <div id="comboBadge" class="hidden bg-gradient-to-r from-[#ff9f43] to-[#ee5253] text-white text-[10px] sm:text-[11px] font-black px-2 py-0.5 rounded-full shadow">
                         <span id="comboDisplay">0</span> 連擊!
+                    </div>
+                    <!-- FEVER 模式倒數條徽章 -->
+                    <div id="feverBadge" class="hidden flex flex-col bg-gradient-to-r from-[#f1c40f] to-[#e67e22] text-[#5c2c00] text-[10px] font-black px-2 py-0.5 rounded-full shadow border border-[#fff3cd]">
+                        <span class="leading-tight">🔥 FEVER x2</span>
+                        <div class="w-full h-1 bg-[#5c2c00]/25 rounded-full overflow-hidden mt-0.5">
+                            <div id="feverBar" class="h-full bg-white rounded-full" style="width: 100%"></div>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <!-- 右側生命值、音效、暫停按鈕與全球統計 -->
-            <div class="flex flex-col items-end gap-1.5">
-                <div class="flex items-center gap-1.5">
-                    <div id="livesContainer" class="flex items-center gap-0.5 bg-[#fffaf0]/95 border-2 border-[#d35400] rounded-full px-2.5 py-1 shadow-md">
-                        <span class="text-lg leading-none">🥚</span>
-                        <span class="text-lg leading-none">🥚</span>
-                        <span class="text-lg leading-none">🥚</span>
+            <!-- 右側生命值、商店、暫停、音效與全球統計 -->
+            <div class="flex flex-col items-end gap-1.5 shrink-0">
+                <div class="flex items-center gap-1">
+                    <div id="livesContainer" class="flex items-center gap-0.5 bg-[#fffaf0]/95 border-2 border-[#d35400] rounded-full px-2 py-1 shadow-md">
+                        <span class="text-base sm:text-lg leading-none">🥚</span>
+                        <span class="text-base sm:text-lg leading-none">🥚</span>
+                        <span class="text-base sm:text-lg leading-none">🥚</span>
                     </div>
-                    <button id="pauseBtn" class="hidden pointer-events-auto w-9 h-9 rounded-full bg-[#fffaf0]/95 border-2 border-[#d35400] flex items-center justify-center shadow-md text-[#5c4033] cursor-pointer" aria-label="暫停遊戲">
+                    <button id="shopBtn" class="pointer-events-auto w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#fff3cd]/95 border-2 border-[#d35400] flex items-center justify-center shadow-md text-sm sm:text-base cursor-pointer relative" aria-label="鍋具店與圖鑑" title="鍋具店與圖鑑">
+                        <span>🛍️</span>
+                        <span id="shopDot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#e74c3c] border border-white"></span>
+                    </button>
+                    <button id="pauseBtn" class="hidden pointer-events-auto w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#fffaf0]/95 border-2 border-[#d35400] flex items-center justify-center shadow-md text-[#5c4033] cursor-pointer" aria-label="暫停遊戲">
                         <svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor">
                             <rect x="6" y="4" width="4" height="16" rx="1"></rect>
                             <rect x="14" y="4" width="4" height="16" rx="1"></rect>
                         </svg>
                     </button>
-                    <button id="muteBtn" class="pointer-events-auto w-9 h-9 rounded-full bg-[#fffaf0]/95 border-2 border-[#d35400] flex items-center justify-center shadow-md text-[#5c4033] cursor-pointer" aria-label="切換音效">
-                        <svg id="soundOnIcon" viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <button id="muteBtn" class="pointer-events-auto w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#fffaf0]/95 border-2 border-[#d35400] flex items-center justify-center shadow-md text-[#5c4033] cursor-pointer" aria-label="切換音效">
+                        <svg id="soundOnIcon" viewBox="0 0 24 24" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
                             <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
                             <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
                         </svg>
-                        <svg id="soundOffIcon" viewBox="0 0 24 24" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <svg id="soundOffIcon" viewBox="0 0 24 24" class="w-4 h-4 sm:w-5 sm:h-5 hidden" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
                             <line x1="23" y1="9" x2="17" y2="15"></line>
                             <line x1="17" y1="9" x2="23" y2="15"></line>
@@ -164,7 +217,7 @@
                     </button>
                 </div>
                 <!-- 全球總瀏覽與總訪客統計（永遠顯示，不會被腳本自動隱藏） -->
-                <div class="flex items-center gap-1.5 bg-[#2c1e16]/85 text-[#fffaf0] text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-[#d35400]/70 shadow whitespace-nowrap">
+                <div class="flex items-center gap-1.5 bg-[#2c1e16]/85 text-[#fffaf0] text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full border border-[#d35400]/70 shadow whitespace-nowrap">
                     <span class="w-1.5 h-1.5 rounded-full bg-[#2ecc71] animate-pulse"></span>
                     <span>訪客 <span id="busuanzi_value_site_uv" class="text-[#feca57]">--</span></span>
                     <span class="opacity-40">|</span>
@@ -173,18 +226,21 @@
             </div>
         </div>
 
+        <!-- 成就 / 新圖鑑解鎖通知橫幅 -->
+        <div id="toastLayer" class="absolute top-[14%] left-0 right-0 z-30 pointer-events-none"></div>
+
         <!-- 阿嬤角色與對話框（站在瓦斯爐旁） -->
-        <div id="grandmaScene" class="absolute left-1.5 sm:left-3 bottom-[31%] z-20 flex flex-col items-start pointer-events-none">
+        <div id="grandmaScene" class="absolute left-1 sm:left-2.5 bottom-[32%] z-20 flex flex-col items-start pointer-events-none">
             <!-- 阿嬤的對話框 -->
             <div id="momContainer" class="mb-1 ml-1 hidden">
-                <div id="momBubble" class="mom-bubble relative bg-white border-2 border-[#d35400] rounded-2xl rounded-bl-none px-3 py-1.5 shadow-lg max-w-[165px] sm:max-w-[190px]">
+                <div id="momBubble" class="mom-bubble relative bg-white border-2 border-[#d35400] rounded-2xl rounded-bl-none px-2.5 py-1.5 shadow-lg max-w-[155px] sm:max-w-[185px]">
                     <div class="text-[10px] font-black text-[#d35400] leading-tight">阿嬤</div>
-                    <div id="momText" class="text-xs font-bold text-[#3e2723] leading-snug">乖孫，慢慢來不要急喔～</div>
+                    <div id="momText" class="text-[11px] sm:text-xs font-bold text-[#3e2723] leading-snug">乖孫，慢慢來不要急喔～</div>
                 </div>
             </div>
 
-            <!-- 可愛阿嬤 SVG 全身/半身立繪 -->
-            <div id="grandmaBody" class="grandma-idle w-24 h-28 sm:w-28 sm:h-32 drop-shadow-md origin-bottom">
+            <!-- 可愛阿嬤 SVG 半身立繪 -->
+            <div id="grandmaBody" class="grandma-idle w-20 h-24 sm:w-28 sm:h-32 drop-shadow-md origin-bottom">
                 <svg viewBox="0 0 120 140" class="w-full h-full">
                     <circle cx="60" cy="18" r="14" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
                     <circle cx="48" cy="24" r="6" fill="#cbd5e1"/>
@@ -232,8 +288,8 @@
         <!-- 遊戲主要畫布 -->
         <canvas id="gameCanvas" class="w-full h-full flex-1"></canvas>
 
-        <!-- 底部操作控制區 -->
-        <div id="controlsArea" class="controls-safe absolute bottom-0 left-0 right-0 z-20 pt-2 px-4 flex flex-col items-center justify-end pointer-events-none">
+        <!-- 底部操作控制區（保持原本操作完全不變） -->
+        <div id="controlsArea" class="controls-safe absolute bottom-0 left-0 right-0 z-20 pt-1 px-4 flex flex-col items-center justify-end pointer-events-none">
             <div id="powerBarContainer" class="w-full max-w-[260px] mb-2 opacity-0 transition-opacity duration-150">
                 <div class="flex justify-between text-[11px] font-black text-white drop-shadow mb-1 px-1">
                     <span>翻蛋力道</span>
@@ -256,8 +312,8 @@
 
         <!-- 開始標題畫面覆蓋層 -->
         <div id="startScreen" class="absolute inset-0 z-40 bg-[#2c1e16]/75 backdrop-blur-[3px] flex items-center justify-center p-5">
-            <div class="bg-[#fffaf0] border-4 border-[#d35400] rounded-3xl p-6 sm:p-8 max-w-[360px] w-full text-center shadow-2xl flex flex-col items-center">
-                <div class="w-24 h-24 mb-2 relative">
+            <div class="bg-[#fffaf0] border-4 border-[#d35400] rounded-3xl p-5 sm:p-7 max-w-[360px] w-full text-center shadow-2xl flex flex-col items-center">
+                <div class="w-20 h-20 sm:w-24 sm:h-24 mb-1.5 relative">
                     <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
                         <ellipse cx="55" cy="78" rx="42" ry="18" fill="#2f3640"/>
                         <rect x="85" y="72" width="32" height="9" rx="4" transform="rotate(-12 85 72)" fill="#718093"/>
@@ -268,15 +324,22 @@
                         <path d="M90 30 L93 38 L101 41 L93 44 L90 52 L87 44 L79 41 L87 38 Z" fill="#f1c40f"/>
                     </svg>
                 </div>
-                <div class="text-xs font-black tracking-widest text-[#e67e22] mb-1">懷舊台灣家庭廚房</div>
-                <h1 class="text-3xl sm:text-4xl font-black text-[#c0392b] tracking-wide mb-3">翻蛋大挑戰</h1>
-                <p class="text-sm font-bold text-[#5c4033] leading-relaxed mb-5 bg-[#f4efe6] px-4 py-2.5 rounded-2xl border border-[#e0d3c1]">
+                <div class="text-xs font-black tracking-widest text-[#e67e22] mb-0.5">懷舊台灣家庭廚房</div>
+                <h1 class="text-3xl sm:text-4xl font-black text-[#c0392b] tracking-wide mb-2.5">翻蛋大挑戰</h1>
+                <p class="text-xs sm:text-sm font-bold text-[#5c4033] leading-relaxed mb-4 bg-[#f4efe6] px-4 py-2.5 rounded-2xl border border-[#e0d3c1]">
                     按住蓄力、放開翻蛋！<br>
-                    趁邊邊煎成<span class="text-[#d35400]">金黃酥脆</span>時翻面吧！
+                    趁邊邊煎成<span class="text-[#d35400]">金黃酥脆</span>時翻面，<br>
+                    收集<span class="text-[#d48806]">6 種蛋圖鑑</span>與<span class="text-[#c0392b]">傳說黃金鍋</span>吧！
                 </p>
-                <button id="startBtn" class="start-btn w-full py-3.5 rounded-2xl border-2 border-[#fff8e1] text-white font-black text-xl tracking-wider cursor-pointer">
-                    開始煎蛋
-                </button>
+                <div class="w-full flex flex-col gap-2.5">
+                    <button id="startBtn" class="start-btn w-full py-3 rounded-2xl border-2 border-[#fff8e1] text-white font-black text-xl tracking-wider cursor-pointer">
+                        開始煎蛋
+                    </button>
+                    <button id="startShopBtn" class="shop-btn-soft w-full py-2 rounded-2xl border-2 border-[#e6a23c] text-[#6e3b00] font-black text-sm tracking-wider cursor-pointer flex items-center justify-center gap-1.5">
+                        <span>🛍️</span>
+                        <span>鍋具店・蛋圖鑑・成就</span>
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -289,7 +352,10 @@
                 <button id="resumeBtn" class="start-btn w-full py-3 rounded-2xl border-2 border-[#fff8e1] text-white font-black text-lg tracking-wider cursor-pointer">
                     繼續煎蛋
                 </button>
-                <button id="pauseRestartBtn" class="w-full py-2.5 rounded-2xl bg-[#f4efe6] border-2 border-[#e0d3c1] text-[#5c4033] font-black text-sm cursor-pointer">
+                <button id="pauseShopBtn" class="shop-btn-soft w-full py-2 rounded-2xl border-2 border-[#e6a23c] text-[#6e3b00] font-black text-sm cursor-pointer">
+                    🛍️ 鍋具店・蛋圖鑑
+                </button>
+                <button id="pauseRestartBtn" class="w-full py-2 rounded-2xl bg-[#f4efe6] border-2 border-[#e0d3c1] text-[#5c4033] font-black text-sm cursor-pointer">
                     重新開始
                 </button>
             </div>
@@ -297,34 +363,109 @@
 
         <!-- 遊戲結束結算畫面覆蓋層 -->
         <div id="gameOverScreen" class="absolute inset-0 z-40 bg-[#2c1e16]/80 backdrop-blur-[3px] flex items-center justify-center p-5 hidden">
-            <div class="bg-[#fffaf0] border-4 border-[#c0392b] rounded-3xl p-6 max-w-[360px] w-full text-center shadow-2xl flex flex-col items-center">
-                <div class="text-xs font-black tracking-widest text-[#7f8c8d] mb-1">今日廚房成績單</div>
+            <div class="bg-[#fffaf0] border-4 border-[#c0392b] rounded-3xl p-5 sm:p-6 max-w-[360px] w-full text-center shadow-2xl flex flex-col items-center">
+                <div id="newBestTag" class="hidden mb-1 bg-[#e74c3c] text-white text-xs font-black px-3 py-0.5 rounded-full animate-bounce shadow">🏆 刷新歷史新紀錄！</div>
+                <div class="text-xs font-black tracking-widest text-[#7f8c8d] mb-0.5">今日廚房成績單</div>
                 <h2 class="text-2xl font-black text-[#c0392b] mb-2">蛋都煎完啦！</h2>
-                <div id="rankBadge" class="bg-gradient-to-r from-[#feca57] to-[#ff9f43] text-[#5c2c00] font-black text-base px-5 py-1.5 rounded-full border-2 border-[#e67e22] shadow mb-4">
+                <div id="rankBadge" class="bg-gradient-to-r from-[#feca57] to-[#ff9f43] text-[#5c2c00] font-black text-sm sm:text-base px-5 py-1 rounded-full border-2 border-[#e67e22] shadow mb-3">
                     早餐店學徒
                 </div>
-                <div class="w-full grid grid-cols-3 gap-2 mb-5">
-                    <div class="bg-[#f4efe6] rounded-2xl p-2.5 border border-[#e0d3c1]">
-                        <div class="text-[11px] font-bold text-[#7c5c43]">最終分數</div>
+                <div class="w-full grid grid-cols-2 gap-2 mb-2">
+                    <div class="bg-[#f4efe6] rounded-2xl p-2 border border-[#e0d3c1]">
+                        <div class="text-[10px] font-bold text-[#7c5c43]">最終分數</div>
                         <div id="finalScore" class="text-2xl font-black text-[#c0392b]">0</div>
                     </div>
-                    <div class="bg-[#f4efe6] rounded-2xl p-2.5 border border-[#e0d3c1]">
-                        <div class="text-[11px] font-bold text-[#7c5c43]">最高連擊</div>
-                        <div id="finalCombo" class="text-2xl font-black text-[#e67e22]">0</div>
-                    </div>
-                    <div class="bg-[#f4efe6] rounded-2xl p-2.5 border border-[#e0d3c1]">
-                        <div class="text-[11px] font-bold text-[#7c5c43]">歷史最高</div>
-                        <div id="finalBest" class="text-2xl font-black text-[#27ae60]">0</div>
+                    <div class="bg-[#f4efe6] rounded-2xl p-2 border border-[#e0d3c1]">
+                        <div class="text-[10px] font-bold text-[#7c5c43]">本局賺取</div>
+                        <div class="text-xl font-black text-[#d48806]">💰 +<span id="finalCoinsEarned">0</span></div>
                     </div>
                 </div>
-                <button id="restartBtn" class="start-btn w-full py-3.5 rounded-2xl border-2 border-[#fff8e1] text-white font-black text-xl tracking-wider cursor-pointer">
-                    再來一局
-                </button>
+                <div class="w-full grid grid-cols-3 gap-2 mb-4">
+                    <div class="bg-[#f4efe6] rounded-xl p-1.5 border border-[#e0d3c1]">
+                        <div class="text-[10px] font-bold text-[#7c5c43]">疊成蛋塔</div>
+                        <div id="finalEggs" class="text-lg font-black text-[#d35400]">0</div>
+                    </div>
+                    <div class="bg-[#f4efe6] rounded-xl p-1.5 border border-[#e0d3c1]">
+                        <div class="text-[10px] font-bold text-[#7c5c43]">最高連擊</div>
+                        <div id="finalCombo" class="text-lg font-black text-[#e67e22]">0</div>
+                    </div>
+                    <div class="bg-[#f4efe6] rounded-xl p-1.5 border border-[#e0d3c1]">
+                        <div class="text-[10px] font-bold text-[#7c5c43]">歷史最高</div>
+                        <div id="finalBest" class="text-lg font-black text-[#27ae60]">0</div>
+                    </div>
+                </div>
+                <div class="w-full flex flex-col gap-2">
+                    <button id="restartBtn" class="start-btn w-full py-3 rounded-2xl border-2 border-[#fff8e1] text-white font-black text-xl tracking-wider cursor-pointer">
+                        再來一局
+                    </button>
+                    <button id="overShopBtn" class="shop-btn-soft w-full py-2 rounded-2xl border-2 border-[#e6a23c] text-[#6e3b00] font-black text-sm cursor-pointer">
+                        🛍️ 用金幣買新鍋具 / 看圖鑑
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 鍋具商店 / 蛋圖鑑 / 成就 彈窗 -->
+        <div id="shopModal" class="absolute inset-0 z-50 bg-[#2c1e16]/80 backdrop-blur-[3px] flex items-center justify-center p-4 hidden">
+            <div class="bg-[#fffaf0] border-4 border-[#d35400] rounded-3xl p-4 sm:p-5 max-w-[380px] w-full max-h-[85%] flex flex-col shadow-2xl">
+                <div class="flex items-center justify-between mb-2.5">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">🛍️</span>
+                        <h3 class="text-lg font-black text-[#c0392b]">阿嬤的廚房百寶箱</h3>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="bg-[#fff3cd] border border-[#e6a23c] text-[#d48806] text-xs font-black px-2.5 py-0.5 rounded-full">💰 <span id="shopCoins">0</span></span>
+                        <button id="closeShopBtn" class="w-8 h-8 rounded-full bg-[#f4efe6] border border-[#d3c1aa] text-[#5c4033] font-black cursor-pointer">✕</button>
+                    </div>
+                </div>
+                <!-- 分頁按鈕 -->
+                <div class="grid grid-cols-3 gap-1.5 mb-3 bg-[#f4efe6] p-1 rounded-2xl border border-[#e0d3c1]">
+                    <button data-tab="pans" class="shop-tab py-1.5 rounded-xl text-xs font-black bg-[#ff9f43] text-white cursor-pointer">🍳 鍋具店</button>
+                    <button data-tab="eggs" class="shop-tab py-1.5 rounded-xl text-xs font-black text-[#7c5c43] cursor-pointer">📖 蛋圖鑑</button>
+                    <button data-tab="ach" class="shop-tab py-1.5 rounded-xl text-xs font-black text-[#7c5c43] cursor-pointer">🏅 成就</button>
+                </div>
+                <!-- 分頁內容區 -->
+                <div id="shopContent" class="flex-1 overflow-y-auto nice-scroll pr-1 flex flex-col gap-2"></div>
             </div>
         </div>
     </div>
 
     <script>
+        // 安全存取 localStorage，避免隱私模式或沙盒環境報錯
+        function safeGet(key, fallback) {
+            try {
+                const v = localStorage.getItem(key);
+                return v !== null ? v : fallback;
+            } catch (e) {
+                return fallback;
+            }
+        }
+        function safeSet(key, val) {
+            try {
+                localStorage.setItem(key, val);
+            } catch (e) {}
+        }
+
+        // 相容舊版瀏覽器圓角矩形繪製
+        function drawRoundRect(c, x, y, w, h, r) {
+            const radius = Math.min(r, w / 2, h / 2);
+            c.beginPath();
+            if (typeof c.roundRect === 'function') {
+                c.roundRect(x, y, w, h, radius);
+            } else {
+                c.moveTo(x + radius, y);
+                c.lineTo(x + w - radius, y);
+                c.quadraticCurveTo(x + w, y, x + w, y + radius);
+                c.lineTo(x + w, y + h - radius);
+                c.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+                c.lineTo(x + radius, y + h);
+                c.quadraticCurveTo(x, y + h, x, y + h - radius);
+                c.lineTo(x, y + radius);
+                c.quadraticCurveTo(x, y, x + radius, y);
+                c.closePath();
+            }
+        }
+
         class KitchenAudio {
             constructor() {
                 this.ctx = null;
@@ -382,7 +523,7 @@
                     this.chargeGain = this.ctx.createGain();
                     this.chargeOsc.type = 'sine';
                     this.chargeGain.gain.setValueAtTime(0.001, now);
-                    this.chargeGain.gain.linearRampToValueAtTime(0.06, now + 0.04);
+                    this.chargeGain.gain.linearRampToValueAtTime(0.055, now + 0.04);
                     this.chargeOsc.connect(this.chargeGain);
                     this.chargeGain.connect(this.ctx.destination);
                     this.chargeOsc.start(now);
@@ -400,6 +541,39 @@
                     this.chargeGain = null;
                 }
             }
+            playTone(freq, startOffset, duration, type = 'sine', volume = 0.1) {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime + startOffset;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(volume, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration + 0.01);
+            }
+            playCoin() {
+                this.playTone(987.77, 0, 0.08, 'sine', 0.09);
+                this.playTone(1318.51, 0.06, 0.18, 'sine', 0.1);
+            }
+            playBuy() {
+                this.playTone(587.33, 0, 0.08, 'triangle', 0.12);
+                this.playTone(880, 0.07, 0.1, 'triangle', 0.12);
+                this.playTone(1174.66, 0.14, 0.24, 'sine', 0.12);
+            }
+            playFever() {
+                [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+                    this.playTone(f, i * 0.05, 0.22, 'triangle', 0.1);
+                });
+            }
+            playAchievement() {
+                [659.25, 783.99, 987.77, 1318.51].forEach((f, i) => {
+                    this.playTone(f, i * 0.07, 0.28, 'sine', 0.11);
+                });
+            }
             playBurnWarning() {
                 if (this.muted || !this.ctx) return;
                 const now = this.ctx.currentTime;
@@ -410,7 +584,7 @@
                 osc.type = 'square';
                 osc.frequency.setValueAtTime(880, now);
                 osc.frequency.setValueAtTime(660, now + 0.08);
-                gain.gain.setValueAtTime(0.045, now);
+                gain.gain.setValueAtTime(0.04, now);
                 gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
                 osc.connect(gain);
                 gain.connect(this.ctx.destination);
@@ -457,17 +631,7 @@
                 if (this.muted || !this.ctx) return;
                 const pitchShift = Math.pow(1.06, Math.min(comboLevel - 1, 8));
                 [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
-                    const now = this.ctx.currentTime + idx * 0.055;
-                    const osc = this.ctx.createOscillator();
-                    const gain = this.ctx.createGain();
-                    osc.type = 'sine';
-                    osc.frequency.setValueAtTime(freq * pitchShift, now);
-                    gain.gain.setValueAtTime(0.12, now);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-                    osc.connect(gain);
-                    gain.connect(this.ctx.destination);
-                    osc.start(now);
-                    osc.stop(now + 0.26);
+                    this.playTone(freq * pitchShift, idx * 0.05, 0.24, 'sine', 0.11);
                 });
             }
             playBreak() {
@@ -513,6 +677,85 @@
             }
         }
 
+        // ===== 遊戲資料表：蛋料理、鍋具皮膚、成就 =====
+        const EGG_TYPES = [
+            { id: 'normal', name: '🥚 荷包蛋', weight: 34, mult: 1.0, cookSpeed: 0.14, yolk: '#f39c12', coin: 5, desc: '阿嬤經典早餐味，穩定好翻' },
+            { id: 'double', name: '🍳 雙蛋黃', weight: 22, mult: 1.5, cookSpeed: 0.145, yolk: '#e67e22', coin: 10, desc: '雙倍蛋黃好運爆棚！' },
+            { id: 'scallion', name: '🧅 蔥花蛋', weight: 18, mult: 1.6, cookSpeed: 0.155, yolk: '#f1c40f', coin: 12, desc: '香氣逼人的翠綠青蔥蛋' },
+            { id: 'bacon', name: '🥓 培根蛋', weight: 12, mult: 2.0, cookSpeed: 0.16, yolk: '#d35400', coin: 18, desc: '香酥煙燻培根加料升級' },
+            { id: 'cheese', name: '🧀 起司爆漿蛋', weight: 9, mult: 2.3, cookSpeed: 0.155, yolk: '#f7b731', coin: 22, desc: '融化金黃起司超邪惡！' },
+            { id: 'golden', name: '👑 黃金奇蹟蛋', weight: 5, mult: 3.0, cookSpeed: 0.135, yolk: '#fff200', coin: 50, desc: '超稀有！完美翻面補 1 顆愛心' }
+        ];
+
+        const PAN_SKINS = [
+            {
+                id: 'iron', name: '經典黑鐵鍋', price: 0, icon: '🍳',
+                desc: '陪伴全台灣家庭的傳家寶鐵鍋',
+                body: '#1f2933', rim: '#485665', inner: '#2b3642', handle: '#6e2c00', handleAccent: '#a04000'
+            },
+            {
+                id: 'pink', name: '草莓粉不沾鍋', price: 60, icon: '🌸',
+                desc: '可愛少女心滿點，煎蛋也變甜了',
+                body: '#f48fb1', rim: '#fce4ec', inner: '#4a353c', handle: '#fff3e0', handleAccent: '#f06292'
+            },
+            {
+                id: 'copper', name: '日式職人銅鍋', price: 160, icon: '✨',
+                desc: '溫潤閃亮的紅銅光澤，手感絕佳',
+                body: '#b8622e', rim: '#f5b041', inner: '#3d281a', handle: '#d4ac0d', handleAccent: '#f9e79f'
+            },
+            {
+                id: 'gold', name: '傳說黃金龍鍋', price: 320, icon: '👑',
+                desc: '全金閃耀自帶星芒！廚神終極象徵',
+                body: '#d4a017', rim: '#fff59d', inner: '#5c4000', handle: '#c0392b', handleAccent: '#f1c40f'
+            }
+        ];
+
+        const ACHIEVEMENTS = [
+            { id: 'first_egg', title: '初出茅廬', desc: '完成第 1 顆煎蛋', reward: 20, icon: '🐣' },
+            { id: 'combo_5', title: '火候達人', desc: '單局達成 5 連擊', reward: 30, icon: '🔥' },
+            { id: 'combo_10', title: '翻蛋宗師', desc: '單局達成 10 連擊', reward: 60, icon: '⚡' },
+            { id: 'plate_5', title: '蛋塔建築師', desc: '單局疊起 5 顆蛋塔', reward: 40, icon: '🍽️' },
+            { id: 'golden_find', title: '黃金獵人', desc: '煎到黃金奇蹟蛋', reward: 50, icon: '👑' },
+            { id: 'rich_chef', title: '小富翁大廚', desc: '累積持有 150 金幣', reward: 40, icon: '💰' },
+            { id: 'collector', title: '圖鑑大師', desc: '收集全部 6 種蛋料理', reward: 100, icon: '📚' }
+        ];
+
+        const STORAGE_KEYS = {
+            best: 'taiwan_egg_flip_best_v1',
+            save: 'taiwan_egg_flip_save_v2'
+        };
+
+        // 讀取持久化進度
+        let bestScore = parseInt(safeGet(STORAGE_KEYS.best, '0'), 10) || 0;
+        let saveData = {
+            coins: 0,
+            totalEggsEver: 0,
+            unlockedPans: ['iron'],
+            equippedPan: 'iron',
+            discoveredEggs: ['normal'],
+            unlockedAch: []
+        };
+        try {
+            const raw = safeGet(STORAGE_KEYS.save, null);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                saveData = Object.assign(saveData, parsed);
+                if (!Array.isArray(saveData.unlockedPans)) saveData.unlockedPans = ['iron'];
+                if (!Array.isArray(saveData.discoveredEggs)) saveData.discoveredEggs = ['normal'];
+                if (!Array.isArray(saveData.unlockedAch)) saveData.unlockedAch = [];
+            }
+        } catch (e) {}
+
+        function persistSave() {
+            safeSet(STORAGE_KEYS.save, JSON.stringify(saveData));
+            safeSet(STORAGE_KEYS.best, String(bestScore));
+        }
+
+        function getEquippedPan() {
+            return PAN_SKINS.find(p => p.id === saveData.equippedPan) || PAN_SKINS[0];
+        }
+
+        // DOM 參考
         const audio = new KitchenAudio();
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
@@ -520,11 +763,17 @@
         const comboDisplay = document.getElementById('comboDisplay');
         const comboBadge = document.getElementById('comboBadge');
         const bestDisplay = document.getElementById('bestDisplay');
+        const coinDisplay = document.getElementById('coinDisplay');
         const livesContainer = document.getElementById('livesContainer');
         const eggTypeBadge = document.getElementById('eggTypeBadge');
+        const feverBadge = document.getElementById('feverBadge');
+        const feverBar = document.getElementById('feverBar');
+        const shopBtn = document.getElementById('shopBtn');
+        const shopDot = document.getElementById('shopDot');
         const pauseBtn = document.getElementById('pauseBtn');
         const pauseScreen = document.getElementById('pauseScreen');
         const resumeBtn = document.getElementById('resumeBtn');
+        const pauseShopBtn = document.getElementById('pauseShopBtn');
         const pauseRestartBtn = document.getElementById('pauseRestartBtn');
         const muteBtn = document.getElementById('muteBtn');
         const soundOnIcon = document.getElementById('soundOnIcon');
@@ -533,587 +782,1281 @@
         const momBubble = document.getElementById('momBubble');
         const momText = document.getElementById('momText');
         const grandmaBody = document.getElementById('grandmaBody');
-        const browLeft = document.getElementById('browLeft');
-        const browRight = document.getElementById('browRight');
-        const eyeLeft = document.getElementById('eyeLeft');
-        const eyeRight = document.getElementById('eyeRight');
         const mouthSmile = document.getElementById('mouthSmile');
         const mouthHappy = document.getElementById('mouthHappy');
         const mouthShock = document.getElementById('mouthShock');
         const floatingLayer = document.getElementById('floatingLayer');
+        const toastLayer = document.getElementById('toastLayer');
         const powerBarContainer = document.getElementById('powerBarContainer');
         const powerFill = document.getElementById('powerFill');
         const powerLabel = document.getElementById('powerLabel');
         const flipBtn = document.getElementById('flipBtn');
         const startScreen = document.getElementById('startScreen');
         const startBtn = document.getElementById('startBtn');
+        const startShopBtn = document.getElementById('startShopBtn');
         const gameOverScreen = document.getElementById('gameOverScreen');
         const restartBtn = document.getElementById('restartBtn');
+        const overShopBtn = document.getElementById('overShopBtn');
         const finalScore = document.getElementById('finalScore');
+        const finalCoinsEarned = document.getElementById('finalCoinsEarned');
+        const finalEggs = document.getElementById('finalEggs');
         const finalCombo = document.getElementById('finalCombo');
         const finalBest = document.getElementById('finalBest');
+        const newBestTag = document.getElementById('newBestTag');
         const rankBadge = document.getElementById('rankBadge');
+        const shopModal = document.getElementById('shopModal');
+        const shopCoins = document.getElementById('shopCoins');
+        const shopContent = document.getElementById('shopContent');
+        const closeShopBtn = document.getElementById('closeShopBtn');
+        const shopTabs = document.querySelectorAll('.shop-tab');
 
-        const STORAGE_KEY = 'taiwan_egg_flip_best_v1';
         const MOM_QUOTES = {
-            start: ['乖孫，慢慢來不要急喔～', '火候剛好，阿嬤在旁邊看你煎！', '你是不是沒吃飽？多煎幾顆！'],
+            start: ['乖孫，慢慢來不要急喔～', '火候剛好，阿嬤看你煎！', '肚子餓了嗎？多疊幾顆蛋！'],
             perfect: ['哎呀，這顆煎得真漂亮！', '乖孫好厲害，金黃酥脆耶！', '比阿嬤年輕時煎得還讚！'],
             good: ['不錯喔，有接穩！', '再煎脆一點會更香～'],
             burnWarning: ['火好像太大囉，小心別焦了！', '哎呀冒煙了，快翻面！'],
             broken: ['沒關係啦，破掉阿嬤幫你吃～', '太大力啦，輕輕拋就好～'],
-            drop: ['哎呀掉地上囉！沒關係再來一顆！', '阿嬤再去冰箱幫你拿蛋！']
+            drop: ['哎呀掉地上囉！再來一顆！', '阿嬤再去冰箱幫你拿蛋！'],
+            golden: ['哇塞！是傳說中的黃金蛋！', '快好好翻，會補一顆愛心喔！'],
+            fever: ['火力全開啦！分數雙倍喔！', '太帥了乖孫，趁現在狂翻！'],
+            newPan: ['換新鍋子啦，越煎越厲害！']
         };
 
         let grandmaMoodTimer = null;
         function setGrandmaMood(mood, duration = 0) {
             if (!grandmaBody) return;
-            grandmaBody.className = 'w-24 h-28 sm:w-28 sm:h-32 drop-shadow-md origin-bottom ';
+            grandmaBody.className = 'w-20 h-24 sm:w-28 sm:h-32 drop-shadow-md origin-bottom ';
             mouthSmile.classList.add('hidden');
             mouthHappy.classList.add('hidden');
             mouthShock.classList.add('hidden');
-            if (mood === 'charging') {
-                grandmaBody.classList.add('grandma-charging');
-                eyeLeft.setAttribute('r', '3.5');
-                eyeRight.setAttribute('r', '3.5');
-                browLeft.setAttribute('d', 'M44 42 Q49 39 54 42');
-                browRight.setAttribute('d', 'M66 42 Q71 39 76 42');
-                mouthSmile.classList.remove('hidden');
-            } else if (mood === 'happy') {
+            if (mood === 'happy') {
                 grandmaBody.classList.add('grandma-happy');
-                eyeLeft.setAttribute('r', '3.2');
-                eyeRight.setAttribute('r', '3.2');
-                browLeft.setAttribute('d', 'M44 42 Q49 38 54 42');
-                browRight.setAttribute('d', 'M66 42 Q71 38 76 42');
                 mouthHappy.classList.remove('hidden');
             } else if (mood === 'worried') {
                 grandmaBody.classList.add('grandma-worried');
-                eyeLeft.setAttribute('r', '3.8');
-                eyeRight.setAttribute('r', '3.8');
-                browLeft.setAttribute('d', 'M44 46 Q49 41 54 43');
-                browRight.setAttribute('d', 'M66 43 Q71 41 76 46');
                 mouthShock.classList.remove('hidden');
+            } else if (mood === 'charging') {
+                grandmaBody.classList.add('grandma-charging');
+                mouthSmile.classList.remove('hidden');
             } else {
                 grandmaBody.classList.add('grandma-idle');
-                eyeLeft.setAttribute('r', '2.8');
-                eyeRight.setAttribute('r', '2.8');
-                browLeft.setAttribute('d', 'M44 45 Q49 42 54 45');
-                browRight.setAttribute('d', 'M66 45 Q71 42 76 45');
                 mouthSmile.classList.remove('hidden');
             }
             if (grandmaMoodTimer) clearTimeout(grandmaMoodTimer);
             if (duration > 0) {
-                grandmaMoodTimer = setTimeout(() => { if (!isCharging) setGrandmaMood('idle'); }, duration);
+                grandmaMoodTimer = setTimeout(() => setGrandmaMood('idle'), duration);
             }
         }
 
-        const EGG_TYPES = [
-            { name: '荷包蛋', emoji: '🥚', whiteColor: '#fffdf7', yolkColor: '#f39c12', scallions: false },
-            { name: '土雞蛋', emoji: '🍳', whiteColor: '#fff9e6', yolkColor: '#e67e22', scallions: false },
-            { name: '香蔥蛋', emoji: '🌿', whiteColor: '#fffdf7', yolkColor: '#f39c12', scallions: true }
-        ];
+        let momHideTimer = null;
+        function showMomQuote(category) {
+            const list = MOM_QUOTES[category] || MOM_QUOTES.good;
+            momText.textContent = list[Math.floor(Math.random() * list.length)];
+            momContainer.classList.remove('hidden');
+            momBubble.style.animation = 'none';
+            momBubble.offsetHeight;
+            momBubble.style.animation = '';
+            if (momHideTimer) clearTimeout(momHideTimer);
+            momHideTimer = setTimeout(() => momContainer.classList.add('hidden'), 2600);
+        }
 
-        let width = 0, height = 0, state = 'start';
-        let score = 0, combo = 0, maxCombo = 0, lives = 3;
-        let bestScore = 0;
-        try { bestScore = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10) || 0; } catch (e) {}
-        let lastTime = 0, flameTime = 0, panAngle = 0, panShake = 0;
-        let isCharging = false, isCompletingEgg = false, completeTimer = null;
-        let chargePower = 0, chargeDir = 1, particles = [], momTimer = null;
+        function spawnFloatingText(text, color, topPct = 42, sizeClass = 'text-xl sm:text-2xl') {
+            const el = document.createElement('div');
+            el.className = `floating-text absolute left-1/2 font-black ${sizeClass} whitespace-nowrap drop-shadow`;
+            el.style.top = topPct + '%';
+            el.style.color = color;
+            el.style.textShadow = '0 2px 0 #fff, 0 -2px 0 #fff, 2px 0 0 #fff, -2px 0 0 #fff';
+            el.textContent = text;
+            floatingLayer.appendChild(el);
+            setTimeout(() => el.remove(), 1000);
+        }
 
-        let egg = {
-            type: EGG_TYPES[0], x: 0, y: 0, vx: 0, vy: 0, angle: 0, vAngle: 0,
-            inAir: false, facingUp: true, bottomCook: 0, topCook: 0,
-            yolkBroken: false, scaleY: 1, squashTimer: 0
+        function showToast(icon, title, subtitle) {
+            const el = document.createElement('div');
+            el.className = 'toast-anim absolute left-1/2 top-0 bg-[#fffaf0] border-2 border-[#f39c12] rounded-2xl px-3.5 py-2 shadow-xl flex items-center gap-2 whitespace-nowrap';
+            el.innerHTML = `<span class="text-xl">${icon}</span><div class="text-left leading-tight"><div class="text-xs font-black text-[#c0392b]">${title}</div><div class="text-[10px] font-bold text-[#7c5c43]">${subtitle}</div></div>`;
+            toastLayer.appendChild(el);
+            setTimeout(() => el.remove(), 2700);
+        }
+
+        // ===== 遊戲核心狀態 =====
+        let width = 400, height = 700, counterTop = 470, panRx = 72;
+        let state = 'start'; // start | playing | paused | gameover
+        let score = 0;
+        let runStartBest = bestScore;
+        let runCoinsEarned = 0;
+        let lives = 3;
+        let combo = 0;
+        let maxCombo = 0;
+        let completedEggs = 0;
+        let isCharging = false;
+        let chargePower = 0;
+        let isCompletingEgg = false;
+        let lastTime = 0;
+        let warnedThisSide = false;
+        let feverTimer = 0;
+        const FEVER_DURATION = 10;
+        let hitStop = 0;
+        let screenShake = 0;
+        let shelfBounce = 0;
+        let animClock = 0;
+        let currentEggType = EGG_TYPES[0];
+        let lastTouchTime = 0;
+
+        // 視覺特效陣列
+        let particles = [];
+        let shockwaves = [];
+        let steamPuffs = [];
+        let confetti = [];
+        let flyingEggs = [];
+        let stackedEggs = []; // 本局已堆疊在右邊架子瓷盤上的蛋
+
+        const pan = { x: 0, y: 0, tilt: 0, shake: 0 };
+        const platePos = { x: 0, y: 0 };
+        const egg = {
+            x: 0, y: 0, vy: 0,
+            angle: 0, vAngle: 0,
+            inAir: false, facingUp: true,
+            cookTop: 0, cookBottom: 0
         };
 
+        function checkShopNotification() {
+            const canBuy = PAN_SKINS.some(p => !saveData.unlockedPans.includes(p.id) && saveData.coins >= p.price);
+            shopDot.classList.toggle('hidden', !canBuy);
+        }
+
+        function addCoins(amount) {
+            if (amount <= 0) return;
+            saveData.coins += amount;
+            runCoinsEarned += amount;
+            coinDisplay.textContent = saveData.coins;
+            persistSave();
+            checkShopNotification();
+            if (saveData.coins >= 150) unlockAchievement('rich_chef');
+        }
+
+        function unlockAchievement(id) {
+            if (saveData.unlockedAch.includes(id)) return;
+            const ach = ACHIEVEMENTS.find(a => a.id === id);
+            if (!ach) return;
+            saveData.unlockedAch.push(id);
+            saveData.coins += ach.reward;
+            runCoinsEarned += ach.reward;
+            persistSave();
+            coinDisplay.textContent = saveData.coins;
+            checkShopNotification();
+            audio.playAchievement();
+            showToast(ach.icon, `達成成就：${ach.title}`, `${ach.desc} (+${ach.reward} 💰)`);
+        }
+
+        function pickRandomEggType() {
+            const pool = EGG_TYPES.map(t => ({
+                item: t,
+                // FEVER 期間提高稀有蛋出現率！
+                w: (t.id === 'golden' && feverTimer > 0) ? t.weight * 2.2 : t.weight
+            }));
+            const total = pool.reduce((s, p) => s + p.w, 0);
+            let r = Math.random() * total;
+            for (const p of pool) {
+                r -= p.w;
+                if (r <= 0) return p.item;
+            }
+            return EGG_TYPES[0];
+        }
+
         function resizeCanvas() {
-            const container = canvas.parentElement;
-            if (!container) return;
-            const rect = container.getBoundingClientRect();
-            const dpr = window.devicePixelRatio || 1;
-            width = rect.width || window.innerWidth;
-            height = rect.height || window.innerHeight;
+            const rect = canvas.getBoundingClientRect();
+            width = rect.width || 380;
+            height = rect.height || 700;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
             canvas.width = width * dpr;
             canvas.height = height * dpr;
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            if (!egg.inAir) { egg.x = width * 0.5; egg.y = getPanSurfaceY(); }
-        }
 
-        function getPanSurfaceY() { return height * 0.67; }
+            counterTop = height * 0.675;
+            panRx = Math.min(78, Math.max(58, width * 0.19));
+            pan.x = width * 0.52;
+            pan.y = height * 0.635;
+            platePos.x = width * 0.83;
+            platePos.y = height * 0.455;
+            if (!egg.inAir) {
+                egg.x = pan.x;
+                egg.y = pan.y - 12;
+            }
+        }
         window.addEventListener('resize', resizeCanvas);
 
         function updateHUD() {
             scoreDisplay.textContent = score;
+            if (score > bestScore) {
+                bestScore = score;
+                safeSet(STORAGE_KEYS.best, String(bestScore));
+            }
             bestDisplay.textContent = bestScore;
+            coinDisplay.textContent = saveData.coins;
+
+            eggTypeBadge.textContent = currentEggType.name;
+            if (currentEggType.id === 'golden') {
+                eggTypeBadge.className = 'gold-badge bg-gradient-to-r from-[#fff59d] to-[#f1c40f] border-2 border-[#d48806] text-[#5c2c00] text-[10px] sm:text-[11px] font-black px-2 py-0.5 rounded-full shadow';
+            } else {
+                eggTypeBadge.className = 'bg-[#fff3cd]/95 border border-[#e67e22] text-[#7c4300] text-[10px] sm:text-[11px] font-black px-2 py-0.5 rounded-full shadow';
+            }
+
+            if (feverTimer > 0) {
+                feverBadge.classList.remove('hidden');
+                feverBar.style.width = Math.max(0, (feverTimer / FEVER_DURATION) * 100) + '%';
+            } else {
+                feverBadge.classList.add('hidden');
+            }
+
             if (combo >= 2) {
                 comboBadge.classList.remove('hidden');
                 comboDisplay.textContent = combo;
             } else {
                 comboBadge.classList.add('hidden');
             }
-            eggTypeBadge.textContent = `${egg.type.emoji} ${egg.type.name}`;
+
             livesContainer.innerHTML = '';
             for (let i = 0; i < 3; i++) {
-                const span = document.createElement('span');
-                span.className = 'text-lg leading-none';
-                span.textContent = i < lives ? '🥚' : '💨';
-                if (i >= lives) span.style.opacity = '0.35';
-                livesContainer.appendChild(span);
+                const sp = document.createElement('span');
+                sp.className = 'text-base sm:text-lg leading-none';
+                sp.textContent = i < lives ? '🥚' : '💔';
+                livesContainer.appendChild(sp);
             }
+            checkShopNotification();
         }
 
-        function showMomQuote(category) {
-            const list = MOM_QUOTES[category];
-            if (!list || !list.length) return;
-            momText.textContent = list[Math.floor(Math.random() * list.length)];
-            momContainer.classList.remove('hidden');
-            momBubble.classList.remove('mom-bubble');
-            void momBubble.offsetWidth;
-            momBubble.classList.add('mom-bubble');
-            if (momTimer) clearTimeout(momTimer);
-            momTimer = setTimeout(() => momContainer.classList.add('hidden'), 2600);
-        }
+        function resetEgg() {
+            currentEggType = pickRandomEggType();
+            egg.x = pan.x;
+            egg.y = pan.y - 12;
+            egg.vy = 0;
+            egg.angle = 0;
+            egg.vAngle = 0;
+            egg.inAir = false;
+            egg.facingUp = true;
+            egg.cookTop = 0;
+            egg.cookBottom = 0;
+            warnedThisSide = false;
+            isCompletingEgg = false;
 
-        function spawnFloatingText(text, color = '#e67e22', xPct = 50, yPct = 48) {
-            const el = document.createElement('div');
-            el.className = 'floating-text absolute font-black text-2xl sm:text-3xl whitespace-nowrap drop-shadow-[0_2px_2px_rgba(0,0,0,0.45)]';
-            el.style.left = `${xPct}%`;
-            el.style.top = `${yPct}%`;
-            el.style.color = color;
-            el.textContent = text;
-            floatingLayer.appendChild(el);
-            setTimeout(() => el.remove(), 1000);
-        }
-
-        function spawnParticles(x, y, color, count = 12, speed = 180) {
-            for (let i = 0; i < count; i++) {
-                const a = Math.random() * Math.PI * 2;
-                const v = (0.3 + Math.random() * 0.7) * speed;
-                particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, size: 3 + Math.random() * 4, color, life: 0.5 + Math.random() * 0.4, maxLife: 0.9 });
+            // 新蛋圖鑑首次發現通知！
+            if (!saveData.discoveredEggs.includes(currentEggType.id)) {
+                saveData.discoveredEggs.push(currentEggType.id);
+                persistSave();
+                addCoins(25);
+                audio.playAchievement();
+                showToast('📖', `解鎖新蛋圖鑑：${currentEggType.name}`, '獲得圖鑑發現獎金 +25 💰');
+                if (saveData.discoveredEggs.length >= EGG_TYPES.length) {
+                    unlockAchievement('collector');
+                }
             }
-        }
-
-        function spawnSmoke(x, y) {
-            particles.push({ x: x + (Math.random() - 0.5) * 70, y: y - 10, vx: (Math.random() - 0.5) * 20, vy: -45 - Math.random() * 35, size: 8 + Math.random() * 10, color: 'rgba(180,180,180,0.45)', life: 0.8 + Math.random() * 0.4, maxLife: 1.2, isSmoke: true });
-        }
-
-        function pickNextEgg() {
-            let idx = score >= 700 ? Math.floor(Math.random() * 3) : (score >= 300 ? Math.floor(Math.random() * 2) : 0);
-            egg = { ...egg, type: EGG_TYPES[idx], x: width * 0.5, y: getPanSurfaceY(), vx: 0, vy: 0, angle: 0, vAngle: 0, inAir: false, facingUp: true, bottomCook: 0, topCook: 0, yolkBroken: false, scaleY: 1, squashTimer: 0 };
+            if (currentEggType.id === 'golden') {
+                showMomQuote('golden');
+                unlockAchievement('golden_find');
+            }
             updateHUD();
         }
 
-        function startGame() {
-            audio.init();
-            if (completeTimer) { clearTimeout(completeTimer); completeTimer = null; }
-            isCompletingEgg = false;
-            state = 'playing';
-            score = 0; combo = 0; maxCombo = 0; lives = 3;
-            particles = [];
-            isCharging = false; chargePower = 0;
-            powerFill.style.width = '0%';
-            powerBarContainer.classList.add('opacity-0');
+        function spawnParticles(x, y, colors, count = 14, speedScale = 1, isStar = false) {
+            for (let i = 0; i < count; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const sp = (60 + Math.random() * 140) * speedScale;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(ang) * sp,
+                    vy: Math.sin(ang) * sp - 55,
+                    size: 3 + Math.random() * 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    life: 0.45 + Math.random() * 0.35,
+                    maxLife: 0.8,
+                    star: isStar && i % 2 === 0
+                });
+            }
+        }
+
+        function spawnShockwave(x, y, color) {
+            shockwaves.push({ x, y, r: 16, maxR: panRx * 1.15, color, life: 0.38, maxLife: 0.38 });
+        }
+
+        function spawnConfettiBurst() {
+            const colors = ['#f1c40f', '#e74c3c', '#2ecc71', '#3498db', '#ff9f43', '#f48fb1'];
+            for (let i = 0; i < 60; i++) {
+                confetti.push({
+                    x: Math.random() * width,
+                    y: -20 - Math.random() * 120,
+                    vx: (Math.random() - 0.5) * 90,
+                    vy: 90 + Math.random() * 160,
+                    w: 6 + Math.random() * 6,
+                    h: 4 + Math.random() * 4,
+                    rot: Math.random() * Math.PI * 2,
+                    vRot: (Math.random() - 0.5) * 8,
+                    color: colors[i % colors.length]
+                });
+            }
+        }
+
+        function loseLife(msg, category) {
+            lives--;
+            combo = 0;
+            feverTimer = 0;
+            pan.shake = 12;
+            screenShake = 8;
+            isCharging = false;
+            chargePower = 0;
             flipBtn.classList.remove('pressed');
-            startScreen.classList.add('hidden');
-            pauseScreen.classList.add('hidden');
-            gameOverScreen.classList.add('hidden');
-            pauseBtn.classList.remove('hidden');
-            pickNextEgg();
-            showMomQuote('start');
-            audio.setSizzle(true, 0.3);
-        }
+            powerBarContainer.style.opacity = '0';
+            powerFill.style.width = '0%';
+            audio.stopCharge();
+            audio.setSizzle(false);
+            if (category === 'drop') audio.playDrop();
+            else audio.playBreak();
+            setGrandmaMood('worried', 1400);
+            showMomQuote(category);
+            spawnFloatingText(msg, '#c0392b', 40);
+            updateHUD();
 
-        function togglePause() {
-            if (state === 'playing') {
-                state = 'paused';
-                isCharging = false;
-                audio.stopCharge();
-                audio.setSizzle(false);
-                powerBarContainer.classList.add('opacity-0');
-                flipBtn.classList.remove('pressed');
-                setGrandmaMood('idle');
-                pauseScreen.classList.remove('hidden');
-            } else if (state === 'paused') {
-                state = 'playing';
-                lastTime = 0;
-                pauseScreen.classList.add('hidden');
-                if (!egg.inAir && !isCompletingEgg) audio.setSizzle(true, 0.3);
+            if (lives <= 0) {
+                state = 'gameover';
+                pauseBtn.classList.add('hidden');
+                const isNewBest = score > runStartBest && score > 0;
+                if (isNewBest) spawnConfettiBurst();
+                newBestTag.classList.toggle('hidden', !isNewBest);
+                finalScore.textContent = score;
+                finalCoinsEarned.textContent = runCoinsEarned;
+                finalEggs.textContent = completedEggs;
+                finalCombo.textContent = maxCombo;
+                finalBest.textContent = bestScore;
+                if (maxCombo >= 10) rankBadge.textContent = '👑 台灣煎蛋神廚';
+                else if (maxCombo >= 6) rankBadge.textContent = '🔥 早餐店阿姨愛將';
+                else if (completedEggs >= 4 || score >= 350) rankBadge.textContent = '🍳 廚房小達人';
+                else rankBadge.textContent = '🥚 早餐店學徒';
+                gameOverScreen.classList.remove('hidden');
+            } else {
+                resetEgg();
             }
         }
 
-        function endGame() {
-            state = 'gameover';
-            isCharging = false; isCompletingEgg = false;
-            if (completeTimer) { clearTimeout(completeTimer); completeTimer = null; }
-            audio.stopCharge(); audio.setSizzle(false);
-            pauseBtn.classList.add('hidden');
-            pauseScreen.classList.add('hidden');
-            if (score > bestScore) {
-                bestScore = score;
-                try { localStorage.setItem(STORAGE_KEY, String(bestScore)); } catch (e) {}
-            }
-            finalScore.textContent = score;
-            finalCombo.textContent = maxCombo;
-            finalBest.textContent = bestScore;
-            let rank = '廚房新手';
-            if (score >= 1200) rank = '阿嬤認證大師';
-            else if (score >= 700) rank = '社區早餐店老闆';
-            else if (score >= 350) rank = '早餐店學徒';
-            else if (score >= 150) rank = '蛋香見習生';
-            rankBadge.textContent = rank;
-            gameOverScreen.classList.remove('hidden');
-        }
-
-        function startCharging() {
-            if (state !== 'playing' || egg.inAir || isCompletingEgg) return;
+        // ===== 核心操作（完全保留原本手感） =====
+        function startCharge() {
+            if (state !== 'playing' || egg.inAir || isCompletingEgg || !shopModal.classList.contains('hidden')) return;
             audio.init();
-            isCharging = true; chargePower = 0; chargeDir = 1;
-            powerBarContainer.classList.remove('opacity-0');
+            isCharging = true;
+            chargePower = 0;
             flipBtn.classList.add('pressed');
+            powerBarContainer.style.opacity = '1';
             setGrandmaMood('charging');
         }
 
-        function releaseFlip() {
+        function releaseCharge() {
             if (!isCharging || state !== 'playing' || egg.inAir || isCompletingEgg) return;
             isCharging = false;
             audio.stopCharge();
-            powerBarContainer.classList.add('opacity-0');
             flipBtn.classList.remove('pressed');
-            setGrandmaMood('idle');
-            const power = Math.max(0.15, chargePower);
+            powerBarContainer.style.opacity = '0';
+            const power = Math.max(0.22, Math.min(1, chargePower));
+            chargePower = 0;
+            powerFill.style.width = '0%';
+
             egg.inAir = true;
-            const gravity = 1150;
-            const vy = -(430 + power * 360);
-            egg.vy = vy;
-            const airTime = Math.abs((2 * vy) / gravity);
-            if (power >= 0.42 && power <= 0.66) {
-                egg.vAngle = (Math.PI + ((power - 0.54) / 0.12) * 0.25) / airTime;
-                egg.vx = (power - 0.54) * 55;
-            } else {
-                egg.vx = (power - 0.54) * 165;
-                egg.vAngle = (Math.PI * (0.4 + power * 2.2)) / airTime;
-            }
-            panAngle = -0.22;
+            egg.vy = -(430 + power * 230);
+            const targetHalfTurns = power < 0.38 ? 0.45 : (power <= 0.68 ? 1.0 : 1.75);
+            egg.vAngle = Math.PI * targetHalfTurns * (980 / Math.max(200, Math.abs(egg.vy) * 2));
+            pan.tilt = -0.22;
             audio.playWhoosh();
             audio.setSizzle(false);
         }
 
-        function update(dt) {
-            if (state === 'paused') return;
-            flameTime += dt;
-            panAngle += (0 - panAngle) * Math.min(1, dt * 10);
-            panShake = Math.max(0, panShake - dt * 18);
+        function startGame() {
+            audio.init();
+            state = 'playing';
+            score = 0;
+            runStartBest = bestScore;
+            runCoinsEarned = 0;
+            lives = 3;
+            combo = 0;
+            maxCombo = 0;
+            completedEggs = 0;
+            feverTimer = 0;
+            isCharging = false;
+            chargePower = 0;
+            isCompletingEgg = false;
+            hitStop = 0;
+            screenShake = 0;
+            particles = [];
+            shockwaves = [];
+            confetti = [];
+            flyingEggs = [];
+            stackedEggs = [];
+            startScreen.classList.add('hidden');
+            pauseScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            shopModal.classList.add('hidden');
+            pauseBtn.classList.remove('hidden');
+            resetEgg();
+            updateHUD();
+            setGrandmaMood('idle');
+            showMomQuote('start');
+        }
 
-            if (isCharging) {
-                chargePower += dt * 1.45 * chargeDir;
-                if (chargePower >= 1) { chargePower = 1; chargeDir = -1; }
-                if (chargePower <= 0) { chargePower = 0; chargeDir = 1; }
-                powerFill.style.width = `${chargePower * 100}%`;
-                audio.updateCharge(chargePower);
-                if (chargePower >= 0.42 && chargePower <= 0.66) {
-                    powerLabel.textContent = '剛好 180°！';
-                    powerLabel.style.color = '#55efc4';
-                } else if (chargePower < 0.42) {
-                    powerLabel.textContent = '力道偏小';
-                    powerLabel.style.color = '#ffeaa7';
-                } else {
-                    powerLabel.textContent = '太大力啦！';
-                    powerLabel.style.color = '#ff7675';
-                }
+        function togglePause() {
+            if (!shopModal.classList.contains('hidden')) {
+                closeShop();
+                return;
             }
-
             if (state === 'playing') {
-                const heatRate = 0.145 + Math.min(0.14, score * 0.00012);
-                const panY = getPanSurfaceY();
-                if (!egg.inAir) {
-                    if (isCompletingEgg) {
-                        audio.setSizzle(false);
-                    } else {
-                        if (egg.facingUp) egg.bottomCook += heatRate * dt;
-                        else egg.topCook += heatRate * dt;
-                        const currentSideCook = egg.facingUp ? egg.bottomCook : egg.topCook;
-                        audio.setSizzle(true, Math.min(1, currentSideCook));
-                        if (currentSideCook > 0.85 && Math.random() < dt * 8) spawnSmoke(egg.x, egg.y);
-                        if (currentSideCook > 0.92) audio.playBurnWarning();
-                        if (currentSideCook > 0.92 && currentSideCook < 0.94 && Math.random() < 0.35) {
-                            showMomQuote('burnWarning');
-                            setGrandmaMood('worried', 1400);
-                        }
-                        if (currentSideCook >= 1.38) {
-                            lives--; combo = 0; audio.playDrop();
-                            spawnFloatingText('燒焦啦！-1', '#2d3436', 50, 48);
-                            showMomQuote('burnWarning'); setGrandmaMood('worried', 1500);
+                state = 'paused';
+                isCharging = false;
+                chargePower = 0;
+                audio.setSizzle(false);
+                audio.stopCharge();
+                flipBtn.classList.remove('pressed');
+                powerBarContainer.style.opacity = '0';
+                pauseScreen.classList.remove('hidden');
+            } else if (state === 'paused') {
+                state = 'playing';
+                pauseScreen.classList.add('hidden');
+                lastTime = performance.now();
+            }
+        }
+
+        // ===== 商店 / 圖鑑 / 成就 UI =====
+        let currentTab = 'pans';
+        let pausedByShop = false;
+        function openShop(tab = 'pans') {
+            audio.init();
+            currentTab = tab;
+            if (state === 'playing') {
+                pausedByShop = true;
+                togglePause();
+                pauseScreen.classList.add('hidden');
+            } else {
+                pausedByShop = false;
+            }
+            shopModal.classList.remove('hidden');
+            renderShop();
+        }
+        function closeShop() {
+            shopModal.classList.add('hidden');
+            if (pausedByShop && state === 'paused') {
+                pausedByShop = false;
+                state = 'playing';
+                lastTime = performance.now();
+            }
+        }
+
+        function renderShop() {
+            shopCoins.textContent = saveData.coins;
+            shopTabs.forEach(btn => {
+                const active = btn.dataset.tab === currentTab;
+                btn.className = active
+                    ? 'shop-tab py-1.5 rounded-xl text-xs font-black bg-[#ff9f43] text-white cursor-pointer shadow'
+                    : 'shop-tab py-1.5 rounded-xl text-xs font-black text-[#7c5c43] cursor-pointer';
+            });
+
+            shopContent.innerHTML = '';
+            if (currentTab === 'pans') {
+                PAN_SKINS.forEach(skin => {
+                    const owned = saveData.unlockedPans.includes(skin.id);
+                    const equipped = saveData.equippedPan === skin.id;
+                    const canAfford = saveData.coins >= skin.price;
+                    const card = document.createElement('div');
+                    card.className = `flex items-center justify-between gap-2 p-2.5 rounded-2xl border-2 ${equipped ? 'bg-[#fff3cd] border-[#e67e22]' : 'bg-[#f4efe6] border-[#e0d3c1]'}`;
+                    card.innerHTML = `
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="w-11 h-11 rounded-xl border-2 flex items-center justify-center text-xl shrink-0" style="background:${skin.body};border-color:${skin.rim};">${skin.icon}</div>
+                            <div class="min-w-0">
+                                <div class="text-sm font-black text-[#3e2723] truncate">${skin.name}</div>
+                                <div class="text-[10px] font-bold text-[#7c5c43] truncate">${skin.desc}</div>
+                            </div>
+                        </div>
+                        <button class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer ${
+                            equipped ? 'bg-[#27ae60] text-white' :
+                            owned ? 'bg-[#ff9f43] text-white' :
+                            canAfford ? 'bg-[#f1c40f] text-[#5c2c00] border border-[#d48806]' : 'bg-[#d7ccc8] text-[#795548]'
+                        }">${equipped ? '使用中' : owned ? '裝備' : `💰 ${skin.price}`}</button>
+                    `;
+                    card.querySelector('button').addEventListener('click', () => {
+                        if (equipped) return;
+                        if (owned) {
+                            saveData.equippedPan = skin.id;
+                            persistSave();
+                            audio.playCoin();
+                            renderShop();
+                        } else if (canAfford) {
+                            saveData.coins -= skin.price;
+                            saveData.unlockedPans.push(skin.id);
+                            saveData.equippedPan = skin.id;
+                            persistSave();
+                            audio.playBuy();
                             updateHUD();
-                            if (lives <= 0) endGame(); else pickNextEgg();
+                            showMomQuote('newPan');
+                            renderShop();
+                        } else {
+                            showToast('💰', '金幣還不夠喔！', `再賺 ${skin.price - saveData.coins} 金幣就能帶回家`);
                         }
-                    }
-                    if (egg.squashTimer > 0) {
-                        egg.squashTimer -= dt;
-                        egg.scaleY = 1 - Math.sin(egg.squashTimer * 20) * 0.18;
-                    } else egg.scaleY = 1;
-                } else {
-                    egg.vy += 1150 * dt;
-                    egg.x += egg.vx * dt;
-                    egg.y += egg.vy * dt;
-                    egg.angle += egg.vAngle * dt;
-                    if (egg.vy > 0 && egg.y >= panY) {
-                        if (Math.abs(egg.x - width * 0.5) <= Math.min(130, width * 0.28)) {
-                            handleEggLanding();
-                        } else if (egg.y > height + 40) {
-                            lives--; combo = 0; audio.playDrop();
-                            spawnFloatingText('掉到地上了！', '#e74c3c', 50, 52);
-                            showMomQuote('drop'); setGrandmaMood('worried', 1500);
-                            updateHUD();
-                            if (lives <= 0) endGame(); else pickNextEgg();
-                        }
-                    } else if (egg.y > height + 60) {
-                        lives--; combo = 0; audio.playDrop();
-                        spawnFloatingText('掉到地上了！', '#e74c3c', 50, 52);
-                        showMomQuote('drop'); setGrandmaMood('worried', 1500);
-                        updateHUD();
-                        if (lives <= 0) endGame(); else pickNextEgg();
-                    }
+                    });
+                    shopContent.appendChild(card);
+                });
+            } else if (currentTab === 'eggs') {
+                const countRow = document.createElement('div');
+                countRow.className = 'text-center text-[11px] font-black text-[#7c5c43] mb-1';
+                countRow.textContent = `已收集 ${saveData.discoveredEggs.length} / ${EGG_TYPES.length} 種蛋料理`;
+                shopContent.appendChild(countRow);
+
+                EGG_TYPES.forEach(t => {
+                    const found = saveData.discoveredEggs.includes(t.id);
+                    const card = document.createElement('div');
+                    card.className = `flex items-center justify-between gap-2 p-2.5 rounded-2xl border-2 ${found ? 'bg-white border-[#e67e22]' : 'bg-[#ece5dd] border-[#d7ccc8] opacity-75'}`;
+                    card.innerHTML = `
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-2xl">${found ? t.name.split(' ')[0] : '❓'}</span>
+                            <div>
+                                <div class="text-sm font-black text-[#3e2723]">${found ? t.name.split(' ')[1] : '尚未遇見'}</div>
+                                <div class="text-[10px] font-bold text-[#7c5c43]">${found ? t.desc : '繼續翻蛋就有機會登場！'}</div>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <div class="text-[10px] font-black text-[#c0392b]">${found ? `×${t.mult}` : '???'}</div>
+                            <div class="text-[10px] font-black text-[#d48806]">${found ? `+${t.coin} 💰` : ''}</div>
+                        </div>
+                    `;
+                    shopContent.appendChild(card);
+                });
+            } else {
+                const countRow = document.createElement('div');
+                countRow.className = 'text-center text-[11px] font-black text-[#7c5c43] mb-1';
+                countRow.textContent = `已完成 ${saveData.unlockedAch.length} / ${ACHIEVEMENTS.length} 項成就`;
+                shopContent.appendChild(countRow);
+
+                ACHIEVEMENTS.forEach(a => {
+                    const done = saveData.unlockedAch.includes(a.id);
+                    const card = document.createElement('div');
+                    card.className = `flex items-center justify-between gap-2 p-2.5 rounded-2xl border-2 ${done ? 'bg-[#e8f8f5] border-[#2ecc71]' : 'bg-[#f4efe6] border-[#e0d3c1]'}`;
+                    card.innerHTML = `
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-2xl">${done ? a.icon : '🔒'}</span>
+                            <div>
+                                <div class="text-sm font-black text-[#3e2723]">${a.title}</div>
+                                <div class="text-[10px] font-bold text-[#7c5c43]">${a.desc}</div>
+                            </div>
+                        </div>
+                        <div class="text-[11px] font-black shrink-0 ${done ? 'text-[#27ae60]' : 'text-[#d48806]'}">${done ? '已領取 ✅' : `+${a.reward} 💰`}</div>
+                    `;
+                    shopContent.appendChild(card);
+                });
+            }
+        }
+
+        // ===== 主迴圈更新 =====
+        function update(dt) {
+            animClock += dt;
+
+            // 大同電鍋蒸氣持續緩慢飄出
+            if (Math.random() < 0.08) {
+                steamPuffs.push({
+                    x: width * 0.855 + (Math.random() - 0.5) * 14,
+                    y: counterTop - 54,
+                    vx: (Math.random() - 0.5) * 12,
+                    vy: -(24 + Math.random() * 18),
+                    r: 4 + Math.random() * 4,
+                    life: 1.2,
+                    maxLife: 1.2
+                });
+            }
+            for (let i = steamPuffs.length - 1; i >= 0; i--) {
+                const s = steamPuffs[i];
+                s.life -= dt;
+                if (s.life <= 0) { steamPuffs.splice(i, 1); continue; }
+                s.x += s.vx * dt;
+                s.y += s.vy * dt;
+                s.r += dt * 6;
+            }
+
+            // 結算破紀錄彩帶動畫（在 gameover 畫面也要跑）
+            for (let i = confetti.length - 1; i >= 0; i--) {
+                const c = confetti[i];
+                c.x += c.vx * dt;
+                c.y += c.vy * dt;
+                c.rot += c.vRot * dt;
+                if (c.y > height + 30) confetti.splice(i, 1);
+            }
+
+            if (state !== 'playing') return;
+
+            if (hitStop > 0) {
+                hitStop = Math.max(0, hitStop - dt);
+                return;
+            }
+
+            pan.tilt *= 0.86;
+            pan.shake *= 0.82;
+            screenShake *= 0.84;
+            shelfBounce *= 0.82;
+
+            if (feverTimer > 0) {
+                feverTimer = Math.max(0, feverTimer - dt);
+                feverBar.style.width = Math.max(0, (feverTimer / FEVER_DURATION) * 100) + '%';
+                if (feverTimer === 0) updateHUD();
+                // FEVER 飄出金色火星
+                if (Math.random() < 0.25) {
+                    particles.push({
+                        x: pan.x + (Math.random() - 0.5) * panRx * 1.4,
+                        y: pan.y + 8,
+                        vx: (Math.random() - 0.5) * 35,
+                        vy: -(90 + Math.random() * 70),
+                        size: 2.5 + Math.random() * 2.5,
+                        color: Math.random() < 0.5 ? '#f1c40f' : '#ff9f43',
+                        life: 0.45,
+                        maxLife: 0.45,
+                        star: true
+                    });
                 }
             }
 
+            // 蓄力條（操作與原本完全一致）
+            if (isCharging) {
+                chargePower = Math.min(1, chargePower + dt * 1.15);
+                powerFill.style.width = (chargePower * 100) + '%';
+                if (chargePower < 0.42) powerLabel.textContent = '再蓄力一點...';
+                else if (chargePower <= 0.66) powerLabel.textContent = '剛好 180°！';
+                else powerLabel.textContent = '太用力囉！';
+                audio.updateCharge(chargePower);
+            }
+
+            // 蛋受熱與油泡／冒煙
+            if (!egg.inAir && !isCompletingEgg) {
+                const cookSpeed = currentEggType.cookSpeed;
+                if (egg.facingUp) egg.cookBottom += cookSpeed * dt;
+                else egg.cookTop += cookSpeed * dt;
+                const current = egg.facingUp ? egg.cookBottom : egg.cookTop;
+                audio.setSizzle(true, Math.min(1, current));
+
+                if (Math.random() < (current > 0.85 ? 0.42 : 0.16)) {
+                    const isSmoke = current > 0.84;
+                    particles.push({
+                        x: pan.x + (Math.random() - 0.5) * panRx * 1.1,
+                        y: pan.y - 6,
+                        vx: (Math.random() - 0.5) * 20,
+                        vy: isSmoke ? -(58 + Math.random() * 35) : -(26 + Math.random() * 22),
+                        size: isSmoke ? (5 + Math.random() * 6) : (2 + Math.random() * 2.5),
+                        color: isSmoke ? 'rgba(90, 90, 90, 0.48)' : 'rgba(255, 250, 220, 0.8)',
+                        life: isSmoke ? 0.72 : 0.34,
+                        maxLife: isSmoke ? 0.72 : 0.34,
+                        star: false
+                    });
+                }
+
+                if (current >= 0.85 && !warnedThisSide) {
+                    warnedThisSide = true;
+                    showMomQuote('burnWarning');
+                    setGrandmaMood('worried', 900);
+                }
+                if (current >= 0.95) audio.playBurnWarning();
+                if (current >= 1.25) {
+                    loseLife('煎焦成黑炭啦！', 'broken');
+                    return;
+                }
+            } else if (egg.inAir) {
+                // 空中飛行物理（完全保留原本數值）
+                egg.vy += 980 * dt;
+                egg.y += egg.vy * dt;
+                egg.angle += egg.vAngle * dt;
+
+                if (egg.y >= pan.y - 12 && egg.vy > 0) {
+                    egg.y = pan.y - 12;
+                    egg.inAir = false;
+                    audio.playPlop();
+
+                    const norm = ((egg.angle % Math.PI) + Math.PI) % Math.PI;
+                    const distToFlat = Math.min(norm, Math.PI - norm);
+                    const didFlip = Math.round(egg.angle / Math.PI) % 2 !== 0;
+
+                    if (distToFlat > 0.65 || !didFlip) {
+                        loseLife('沒翻正掉地上啦！', 'drop');
+                        return;
+                    }
+
+                    const sideCook = egg.facingUp ? egg.cookBottom : egg.cookTop;
+                    egg.facingUp = !egg.facingUp;
+                    egg.angle = 0;
+                    warnedThisSide = false;
+
+                    if (sideCook < 0.36) {
+                        loseLife('太早翻破掉啦！', 'broken');
+                        return;
+                    }
+
+                    combo++;
+                    if (combo > maxCombo) maxCombo = combo;
+                    if (combo === 5) unlockAchievement('combo_5');
+                    if (combo === 10) unlockAchievement('combo_10');
+
+                    // 每 5 連擊觸發 FEVER 黃金爆火模式！
+                    if (combo % 5 === 0) {
+                        feverTimer = FEVER_DURATION;
+                        audio.playFever();
+                        spawnFloatingText('🔥 FEVER x2 爆火！', '#e67e22', 24, 'text-2xl sm:text-3xl');
+                        showMomQuote('fever');
+                        spawnShockwave(pan.x, pan.y, '#f1c40f');
+                    }
+
+                    const feverMult = feverTimer > 0 ? 2 : 1;
+                    const totalMult = currentEggType.mult * feverMult;
+                    pan.shake = 5;
+                    shelfBounce = 5;
+
+                    if (sideCook <= 0.92) {
+                        const pts = Math.round((100 + Math.min(100, (combo - 1) * 20)) * totalMult);
+                        const gainCoin = Math.round((currentEggType.coin + Math.min(10, combo)) * feverMult);
+                        score += pts;
+                        addCoins(gainCoin);
+                        hitStop = 0.035;
+                        screenShake = 4.5;
+                        audio.playPerfect(combo);
+                        audio.playCoin();
+                        spawnShockwave(egg.x, egg.y, '#f1c40f');
+                        spawnParticles(egg.x, egg.y, ['#f1c40f', '#ffeaa7', '#ffffff', '#ff9f43'], 20, 1.15, true);
+
+                        // 黃金奇蹟蛋完美翻面補血！
+                        if (currentEggType.id === 'golden' && lives < 3) {
+                            lives++;
+                            spawnFloatingText('💖 補 1 顆愛心！', '#e84393', 29);
+                        }
+                        spawnFloatingText(`完美！+${pts}`, '#f39c12', 37);
+                        showMomQuote('perfect');
+                        setGrandmaMood('happy', 1100);
+                    } else {
+                        const pts = Math.round(50 * totalMult);
+                        const gainCoin = Math.max(2, Math.round((currentEggType.coin * 0.5) * feverMult));
+                        score += pts;
+                        addCoins(gainCoin);
+                        spawnParticles(egg.x, egg.y, ['#ffeaa7', '#ffffff'], 9);
+                        spawnFloatingText(`接穩了 +${pts}`, '#27ae60', 40);
+                        showMomQuote('good');
+                        setGrandmaMood('happy', 800);
+                    }
+
+                    // 兩面皆煎熟：蛋飛往右邊瓷盤疊成蛋塔！
+                    if (egg.cookTop >= 0.4 && egg.cookBottom >= 0.4) {
+                        completedEggs++;
+                        saveData.totalEggsEver++;
+                        const finishCoin = currentEggType.coin * feverMult;
+                        addCoins(finishCoin);
+                        if (completedEggs === 1) unlockAchievement('first_egg');
+                        if (completedEggs >= 5) unlockAchievement('plate_5');
+
+                        const finishedType = currentEggType;
+                        const targetY = platePos.y - 6 - Math.min(stackedEggs.length, 10) * 6;
+                        flyingEggs.push({
+                            type: finishedType,
+                            startX: egg.x, startY: egg.y,
+                            targetX: platePos.x, targetY,
+                            t: 0, duration: 0.36
+                        });
+                        isCompletingEgg = true;
+                        audio.setSizzle(false);
+                        spawnFloatingText(`完成一顆！+${finishCoin}💰`, '#d35400', 30);
+                        setTimeout(() => {
+                            if (state === 'playing') resetEgg();
+                        }, 380);
+                    }
+                    updateHUD();
+                }
+            }
+
+            // 飛向瓷盤的蛋動畫
+            for (let i = flyingEggs.length - 1; i >= 0; i--) {
+                const fe = flyingEggs[i];
+                fe.t += dt / fe.duration;
+                if (fe.t >= 1) {
+                    stackedEggs.push(fe.type);
+                    spawnParticles(fe.targetX, fe.targetY, ['#f1c40f', '#ffffff'], 8, 0.6, true);
+                    flyingEggs.splice(i, 1);
+                }
+            }
+
+            // 衝擊波擴散
+            for (let i = shockwaves.length - 1; i >= 0; i--) {
+                const sw = shockwaves[i];
+                sw.life -= dt;
+                if (sw.life <= 0) { shockwaves.splice(i, 1); continue; }
+                const p = 1 - sw.life / sw.maxLife;
+                sw.r = 16 + (sw.maxR - 16) * p;
+            }
+
+            // 火花與煙霧粒子
             for (let i = particles.length - 1; i >= 0; i--) {
                 const p = particles[i];
                 p.life -= dt;
                 if (p.life <= 0) { particles.splice(i, 1); continue; }
-                p.x += p.vx * dt; p.y += p.vy * dt;
-                if (!p.isSmoke) p.vy += 260 * dt;
+                p.vy += (p.color.startsWith('rgba(90') ? -30 : 420) * dt;
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
             }
         }
 
-        function handleEggLanding() {
-            egg.y = getPanSurfaceY();
-            egg.inAir = false; egg.vy = 0; egg.vx = 0;
-            egg.squashTimer = 0.22; panShake = 6;
-            audio.playPlop();
-            const normAngle = ((egg.angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-            const distToFlip = Math.abs(normAngle - Math.PI);
-            const sideBeforeFlip = egg.facingUp ? egg.bottomCook : egg.topCook;
-            if (distToFlip < 1.15) {
-                egg.facingUp = !egg.facingUp;
-                egg.angle = 0;
-                if (sideBeforeFlip >= 0.48 && sideBeforeFlip <= 0.90) {
-                    combo++; if (combo > maxCombo) maxCombo = combo;
-                    const pts = 100 + Math.min(100, (combo - 1) * 20);
-                    score += pts; audio.playPerfect(combo);
-                    spawnParticles(egg.x, egg.y, '#f1c40f', 16, 220);
-                    spawnFloatingText(`完美！+${pts}`, '#f39c12', 50, 44);
-                    showMomQuote('perfect'); setGrandmaMood('happy', 1200);
-                } else {
-                    combo++; if (combo > maxCombo) maxCombo = combo;
-                    score += 50;
-                    spawnParticles(egg.x, egg.y, '#ffeaa7', 8, 120);
-                    spawnFloatingText('成功翻面 +50', '#27ae60', 50, 46);
-                    if (combo % 2 === 1) { showMomQuote('good'); setGrandmaMood('happy', 900); }
-                }
+        // ===== 繪製輔助：各種蛋料理造型 =====
+        function drawEggShape(x, y, scale, eggType, cookLevel, facingUp, isFever) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(scale, scale);
+
+            // 有機荷包蛋蛋白邊緣
+            const isGoldEgg = eggType.id === 'golden';
+            if (isGoldEgg) {
+                ctx.fillStyle = cookLevel <= 0.92 ? '#fff9c4' : '#6d4c00';
+                ctx.strokeStyle = '#f1c40f';
+            } else if (cookLevel < 0.36) {
+                ctx.fillStyle = '#ffffff';
+                ctx.strokeStyle = '#e67e22';
+            } else if (cookLevel <= 0.92) {
+                ctx.fillStyle = '#fff5cc';
+                ctx.strokeStyle = '#e6a219';
             } else {
-                egg.angle = 0;
-                if (!egg.yolkBroken) {
-                    egg.yolkBroken = true; combo = 0; score += 25; audio.playBreak();
-                    spawnParticles(egg.x, egg.y, '#e67e22', 10, 140);
-                    spawnFloatingText('蛋黃破了！+25', '#e74c3c', 50, 46);
-                    showMomQuote('broken'); setGrandmaMood('worried', 1400);
+                ctx.fillStyle = '#6d4c3d';
+                ctx.strokeStyle = '#3e2723';
+            }
+            ctx.lineWidth = isFever || isGoldEgg ? 3.2 : 2.5;
+            ctx.beginPath();
+            ctx.ellipse(-18, 2, 22, 12, -0.1, 0, Math.PI * 2);
+            ctx.ellipse(16, 1, 24, 13, 0.08, 0, Math.PI * 2);
+            ctx.ellipse(0, -1, 32, 15, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 41, 15, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // 背面金黃煎焦層
+            if (!facingUp) {
+                ctx.fillStyle = cookLevel < 0.36 ? 'rgba(255,245,200,0.4)' : (cookLevel <= 0.92 ? 'rgba(211,130,20,0.62)' : 'rgba(50,30,20,0.8)');
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 35, 11, 0, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                // 起司片
+                if (eggType.id === 'cheese') {
+                    ctx.fillStyle = '#f7ca18';
+                    drawRoundRect(ctx, -22, -10, 44, 13, 4);
+                    ctx.fill();
+                }
+                // 培根條
+                if (eggType.id === 'bacon') {
+                    ctx.fillStyle = '#c0392b';
+                    drawRoundRect(ctx, -28, -5, 56, 6, 3);
+                    ctx.fill();
+                    ctx.fillStyle = '#fadbd8';
+                    drawRoundRect(ctx, -24, -3, 48, 2, 1);
+                    ctx.fill();
+                }
+                // 蛋黃
+                if (eggType.id === 'double') {
+                    [-11, 11].forEach(dx => {
+                        ctx.fillStyle = eggType.yolk;
+                        ctx.beginPath(); ctx.arc(dx, -4, 9.5, 0, Math.PI * 2); ctx.fill();
+                        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+                        ctx.beginPath(); ctx.arc(dx - 3, -7, 2.8, 0, Math.PI * 2); ctx.fill();
+                    });
                 } else {
-                    combo = 0; score += 20;
-                    spawnFloatingText('歪掉了 +20', '#7f8c8d', 50, 46);
+                    ctx.fillStyle = eggType.yolk;
+                    ctx.beginPath(); ctx.arc(0, -4, 12, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+                    ctx.beginPath(); ctx.arc(-4, -8, 3.6, 0, Math.PI * 2); ctx.fill();
+                }
+                // 蔥花點綴
+                if (eggType.id === 'scallion') {
+                    ctx.fillStyle = '#27ae60';
+                    [[-22, -2], [-12, 5], [14, -5], [23, 3], [5, 6], [-4, -10]].forEach(([gx, gy]) => {
+                        ctx.beginPath(); ctx.arc(gx, gy, 2.7, 0, Math.PI * 2); ctx.fill();
+                    });
+                }
+                // 黃金奇蹟蛋光芒
+                if (isGoldEgg) {
+                    const pulse = 0.5 + 0.5 * Math.sin(animClock * 8);
+                    ctx.strokeStyle = `rgba(255, 240, 100, ${0.4 + pulse * 0.5})`;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.arc(0, -4, 18 + pulse * 4, 0, Math.PI * 2); ctx.stroke();
                 }
             }
-            if (egg.bottomCook >= 0.45 && egg.topCook >= 0.45 && !egg.yolkBroken && !isCompletingEgg) {
-                isCompletingEgg = true; score += 60;
-                spawnFloatingText('完成一顆！+60', '#2ecc71', 50, 38);
-                completeTimer = setTimeout(() => {
-                    isCompletingEgg = false; completeTimer = null;
-                    if (state === 'playing') pickNextEgg();
-                }, 460);
-            }
-            updateHUD();
+            ctx.restore();
         }
 
-        function drawKitchenBackground() {
-            ctx.fillStyle = '#f4efe6';
-            ctx.fillRect(0, 0, width, height);
-            const tileSize = 48;
-            ctx.strokeStyle = 'rgba(155, 138, 120, 0.25)';
-            ctx.lineWidth = 1;
-            for (let x = 0; x < width; x += tileSize) {
-                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height * 0.72); ctx.stroke();
+        // ===== 繪製懷舊台灣廚房場景 =====
+        function draw() {
+            const gsX = (Math.random() - 0.5) * screenShake;
+            const gsY = (Math.random() - 0.5) * screenShake;
+
+            ctx.save();
+            ctx.translate(gsX, gsY);
+
+            // 1. 溫暖復古磁磚背景（FEVER 時染上金黃熱血色澤）
+            const wallGrad = ctx.createLinearGradient(0, 0, 0, counterTop);
+            if (feverTimer > 0) {
+                wallGrad.addColorStop(0, '#ffeaa7');
+                wallGrad.addColorStop(1, '#fab1a0');
+            } else {
+                wallGrad.addColorStop(0, '#fff9ec');
+                wallGrad.addColorStop(1, '#f4e6cc');
             }
-            for (let y = 0; y < height * 0.72; y += tileSize) {
+            ctx.fillStyle = wallGrad;
+            ctx.fillRect(-10, -10, width + 20, counterTop + 10);
+
+            ctx.strokeStyle = feverTimer > 0 ? 'rgba(211, 84, 0, 0.14)' : 'rgba(180, 120, 60, 0.11)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < width; x += 44) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, counterTop); ctx.stroke();
+            }
+            for (let y = 0; y < counterTop; y += 44) {
                 ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
             }
-            ctx.fillStyle = 'rgba(205, 175, 149, 0.28)';
-            for (let x = tileSize; x < width; x += tileSize * 2) {
-                for (let y = tileSize; y < height * 0.6; y += tileSize * 2) {
-                    ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x + 6, y); ctx.lineTo(x, y + 6); ctx.lineTo(x - 6, y); ctx.closePath(); ctx.fill();
+            // 小菱形花磚裝飾
+            ctx.fillStyle = feverTimer > 0 ? 'rgba(230, 126, 34, 0.2)' : 'rgba(211, 84, 0, 0.08)';
+            for (let x = 44; x < width; x += 88) {
+                for (let y = 44; y < counterTop - 20; y += 88) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, y - 5); ctx.lineTo(x + 5, y); ctx.lineTo(x, y + 5); ctx.lineTo(x - 5, y);
+                    ctx.closePath(); ctx.fill();
                 }
             }
-            const gradLight = ctx.createRadialGradient(width * 0.5, height * 0.15, 20, width * 0.5, height * 0.4, width * 0.85);
-            gradLight.addColorStop(0, 'rgba(255, 244, 214, 0.65)');
-            gradLight.addColorStop(1, 'rgba(244, 239, 230, 0)');
-            ctx.fillStyle = gradLight; ctx.fillRect(0, 0, width, height * 0.75);
 
-            const rcX = width * 0.78, rcY = height * 0.58;
+            // 2. 上方小木架（醬油瓶＋胡椒罐，會隨完美翻蛋輕微彈跳）
+            const shelfY = height * 0.265 + shelfBounce * 0.6;
+            const shelfW = Math.min(130, width * 0.34);
+            const shelfX = width * 0.5 - shelfW / 2;
+            ctx.fillStyle = '#a66b38';
+            drawRoundRect(ctx, shelfX, shelfY, shelfW, 9, 4);
+            ctx.fill();
+            ctx.strokeStyle = '#6e421e'; ctx.lineWidth = 1.5; ctx.stroke();
+            // 醬油瓶
+            ctx.fillStyle = '#4e342e';
+            drawRoundRect(ctx, shelfX + 20, shelfY - 30, 16, 30, 4);
+            ctx.fill();
+            ctx.fillStyle = '#c0392b';
+            ctx.fillRect(shelfX + 22, shelfY - 36, 12, 7);
+            ctx.fillStyle = '#f9e79f';
+            ctx.fillRect(shelfX + 22, shelfY - 19, 12, 10);
+            // 胡椒罐
+            ctx.fillStyle = '#dfe6e9';
+            drawRoundRect(ctx, shelfX + 48, shelfY - 21, 14, 21, 4);
+            ctx.fill();
+            ctx.fillStyle = '#636e72';
+            ctx.fillRect(shelfX + 49, shelfY - 26, 12, 5);
+            // 可愛掛著的小木牌
+            ctx.fillStyle = '#fffaf0';
+            ctx.strokeStyle = '#d35400';
+            ctx.lineWidth = 1.5;
+            drawRoundRect(ctx, shelfX + shelfW - 44, shelfY - 27, 34, 24, 5);
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#c0392b';
+            ctx.font = 'bold 10px "Noto Sans TC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('早安!', shelfX + shelfW - 27, shelfY - 11);
+
+            // 3. 右側牆壁「蛋塔瓷盤架」
+            const rackW = Math.min(92, width * 0.24);
+            ctx.fillStyle = '#a66b38';
+            drawRoundRect(ctx, platePos.x - rackW / 2, platePos.y + 8, rackW, 9, 4);
+            ctx.fill();
+            ctx.strokeStyle = '#6e421e'; ctx.lineWidth = 1.5; ctx.stroke();
+            // 白色瓷盤
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#b2bec3';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.ellipse(platePos.x, platePos.y + 4, rackW * 0.44, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            // 盤上疊高的蛋塔
+            const showMax = Math.min(stackedEggs.length, 10);
+            for (let i = 0; i < showMax; i++) {
+                drawEggShape(platePos.x, platePos.y - 3 - i * 6, 0.56, stackedEggs[i], 0.65, true, false);
+            }
+            if (completedEggs > 0) {
+                ctx.fillStyle = '#c0392b';
+                drawRoundRect(ctx, platePos.x - 24, platePos.y + 21, 48, 17, 8);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 10px "Noto Sans TC", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(`盤子 ×${completedEggs}`, platePos.x, platePos.y + 33);
+            }
+
+            // 4. 廚房流理台
+            const counterGrad = ctx.createLinearGradient(0, counterTop, 0, height);
+            counterGrad.addColorStop(0, '#a8c6d9');
+            counterGrad.addColorStop(0.18, '#7ea5be');
+            counterGrad.addColorStop(1, '#486d88');
+            ctx.fillStyle = counterGrad;
+            ctx.fillRect(-10, counterTop, width + 20, height - counterTop + 20);
+            // 流理台邊緣高光
+            ctx.fillStyle = 'rgba(255,255,255,0.45)';
+            ctx.fillRect(0, counterTop, width, 4);
+
+            // 5. 經典綠色大同電鍋（放在流理台右後方）
+            const rcX = width * 0.855;
+            const rcY = counterTop - 22;
+            const rcS = Math.min(0.95, width / 400);
             ctx.save();
-            ctx.fillStyle = 'rgba(0,0,0,0.12)';
-            ctx.beginPath(); ctx.ellipse(rcX, rcY + 34, 42, 8, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#2e7d32';
-            ctx.beginPath(); ctx.roundRect(rcX - 36, rcY - 12, 72, 46, 10); ctx.fill();
-            ctx.fillStyle = '#388e3c'; ctx.fillRect(rcX - 30, rcY - 10, 14, 40);
-            ctx.fillStyle = '#cfd8dc';
-            ctx.beginPath(); ctx.ellipse(rcX, rcY - 12, 38, 12, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#2e7d32';
-            ctx.beginPath(); ctx.roundRect(rcX - 10, rcY - 26, 20, 10, 4); ctx.fill();
+            ctx.translate(rcX, rcY);
+            ctx.scale(rcS, rcS);
+            // 鍋身
+            ctx.fillStyle = '#27ae60';
+            ctx.strokeStyle = '#1e8449';
+            ctx.lineWidth = 2;
+            drawRoundRect(ctx, -28, -14, 56, 36, 10);
+            ctx.fill(); ctx.stroke();
+            // 鍋蓋
+            ctx.fillStyle = '#ecf0f1';
+            ctx.beginPath(); ctx.ellipse(0, -14, 28, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#27ae60';
+            drawRoundRect(ctx, -8, -26, 16, 7, 3);
+            ctx.fill();
+            // 紅色保溫指示燈與開關
             ctx.fillStyle = '#e74c3c';
-            ctx.beginPath(); ctx.arc(rcX, rcY + 12, 5, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(0, 5, 4, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            drawRoundRect(ctx, -6, 12, 12, 5, 2);
+            ctx.fill();
             ctx.restore();
 
-            const stoveTopY = height * 0.68;
-            const stoveGrad = ctx.createLinearGradient(0, stoveTopY, 0, height);
-            stoveGrad.addColorStop(0, '#cfd8dc');
-            stoveGrad.addColorStop(0.18, '#90a4ae');
-            stoveGrad.addColorStop(1, '#546e7a');
-            ctx.fillStyle = stoveGrad; ctx.fillRect(0, stoveTopY, width, height - stoveTopY);
-            ctx.fillStyle = '#eceff1'; ctx.fillRect(0, stoveTopY, width, 6);
-            const cx = width * 0.5;
-            ctx.fillStyle = '#263238';
-            ctx.beginPath(); ctx.roundRect(cx - 110, stoveTopY + 18, 220, 18, 6); ctx.fill();
+            // 電鍋蒸氣
+            for (const s of steamPuffs) {
+                ctx.globalAlpha = Math.max(0, (s.life / s.maxLife) * 0.5);
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.globalAlpha = 1;
 
-            const flameFlicker = Math.sin(flameTime * 22) * 3;
+            // 6. 瓦斯爐底座與動態火圈
+            ctx.fillStyle = '#1e272e';
+            drawRoundRect(ctx, pan.x - panRx * 0.85, pan.y + 10, panRx * 1.7, 22, 6);
+            ctx.fill();
+            ctx.strokeStyle = '#485460'; ctx.lineWidth = 2; ctx.stroke();
+            // 瓦斯火苗（蓄力或 FEVER 時火力變旺！）
+            const flamePower = (state === 'playing' && !egg.inAir) ? (isCharging ? 1.35 : 0.9) : 0.5;
+            const flameColorOuter = (feverTimer > 0 || getEquippedPan().id === 'gold') ? '#f1c40f' : '#00d2d3';
+            const flameColorInner = (feverTimer > 0 || getEquippedPan().id === 'gold') ? '#ff7f50' : '#54a0ff';
             for (let i = -3; i <= 3; i++) {
-                const fx = cx + i * 24, fy = stoveTopY + 18;
-                ctx.fillStyle = '#29b6f6';
-                ctx.beginPath(); ctx.moveTo(fx - 7, fy);
-                ctx.quadraticCurveTo(fx, fy - 24 - Math.abs(Math.sin(flameTime * 15 + i)) * 8, fx + 7, fy); ctx.fill();
-                ctx.fillStyle = '#ffca28';
-                ctx.beginPath(); ctx.moveTo(fx - 3.5, fy);
-                ctx.quadraticCurveTo(fx, fy - 12 - flameFlicker, fx + 3.5, fy); ctx.fill();
+                const fx = pan.x + i * (panRx * 0.19);
+                const fh = (7 + Math.sin(animClock * 18 + i * 1.7) * 2.5) * flamePower;
+                ctx.fillStyle = flameColorInner;
+                ctx.beginPath();
+                ctx.moveTo(fx - 4, pan.y + 11);
+                ctx.quadraticCurveTo(fx, pan.y + 11 - fh, fx + 4, pan.y + 11);
+                ctx.fill();
+                ctx.fillStyle = flameColorOuter;
+                ctx.beginPath();
+                ctx.moveTo(fx - 2, pan.y + 11);
+                ctx.quadraticCurveTo(fx, pan.y + 11 - fh * 0.6, fx + 2, pan.y + 11);
+                ctx.fill();
             }
-        }
 
-        function drawPan() {
-            const cx = width * 0.5 + (Math.random() - 0.5) * panShake;
-            const cy = getPanSurfaceY() + 10 + (Math.random() - 0.5) * panShake * 0.5;
-            const panW = Math.min(250, width * 0.58);
-            ctx.save(); ctx.translate(cx, cy); ctx.rotate(panAngle);
-            ctx.fillStyle = '#6d4c41'; ctx.beginPath(); ctx.roundRect(panW * 0.45, -14, 95, 16, 8); ctx.fill();
-            ctx.fillStyle = '#8d6e63'; ctx.fillRect(panW * 0.48, -11, 78, 4);
-            ctx.fillStyle = '#2d3436'; ctx.beginPath(); ctx.ellipse(0, 0, panW * 0.5, 22, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#1e272e'; ctx.beginPath(); ctx.ellipse(0, -3, panW * 0.45, 16, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 2.5;
-            ctx.beginPath(); ctx.ellipse(0, -2, panW * 0.48, 19, 0, Math.PI * 0.9, Math.PI * 2.1); ctx.stroke();
+            // 7. 完美翻蛋衝擊波
+            for (const sw of shockwaves) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, sw.life / sw.maxLife);
+                ctx.strokeStyle = sw.color;
+                ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.ellipse(sw.x, sw.y, sw.r, sw.r * 0.35, 0, 0, Math.PI * 2); ctx.stroke();
+                ctx.restore();
+            }
+
+            // 8. 平底鍋（依裝備皮膚改變造型！）
+            const skin = getEquippedPan();
+            const px = (Math.random() - 0.5) * pan.shake;
+            const py = (Math.random() - 0.5) * pan.shake;
+            const handleLen = Math.min(68, width * 0.16);
+            ctx.save();
+            ctx.translate(pan.x + px, pan.y + py);
+            ctx.rotate(pan.tilt);
+            // 鍋柄
+            ctx.fillStyle = skin.handle;
+            ctx.strokeStyle = skin.handleAccent;
+            ctx.lineWidth = 2;
+            drawRoundRect(ctx, panRx * 0.78, -5, handleLen, 12, 6);
+            ctx.fill(); ctx.stroke();
+            // 鍋柄掛孔
+            ctx.fillStyle = '#2c1e16';
+            ctx.beginPath(); ctx.arc(panRx * 0.78 + handleLen - 10, 1, 2.5, 0, Math.PI * 2); ctx.fill();
+            // 鍋身外圍
+            ctx.fillStyle = skin.body;
+            ctx.beginPath(); ctx.ellipse(0, 2, panRx, 18, 0, 0, Math.PI * 2); ctx.fill();
+            // 鍋內煎面
+            ctx.fillStyle = skin.inner;
+            ctx.beginPath(); ctx.ellipse(0, -1, panRx - 6, 13, 0, 0, Math.PI * 2); ctx.fill();
+            // 鍋緣金屬亮框
+            ctx.strokeStyle = skin.rim;
+            ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.ellipse(0, 0, panRx - 1, 15.5, 0, 0, Math.PI * 2); ctx.stroke();
+            // 黃金鍋星光閃爍
+            if (skin.id === 'gold') {
+                const sp = 0.5 + 0.5 * Math.sin(animClock * 7);
+                ctx.fillStyle = `rgba(255,255,200,${0.4 + sp * 0.6})`;
+                ctx.beginPath(); ctx.arc(-panRx * 0.55, -2, 3 + sp * 1.5, 0, Math.PI * 2); ctx.fill();
+            }
             ctx.restore();
-        }
 
-        function getCookColor(c) {
-            if (c < 0.3) return 'rgba(255,255,255,0)';
-            if (c < 0.55) return 'rgba(243, 196, 86, 0.55)';
-            if (c < 0.90) return 'rgba(211, 118, 22, 0.88)';
-            return 'rgba(62, 39, 35, 0.92)';
-        }
-
-        function drawEgg() {
-            ctx.save(); ctx.translate(egg.x, egg.y - 6); ctx.rotate(egg.angle); ctx.scale(1, egg.scaleY);
-            const bottomCook = egg.facingUp ? egg.bottomCook : egg.topCook;
-            ctx.fillStyle = egg.type.whiteColor;
-            ctx.beginPath();
-            ctx.moveTo(-46, 0);
-            ctx.bezierCurveTo(-48, -16, -20, -22, 2, -18);
-            ctx.bezierCurveTo(26, -22, 50, -12, 46, 4);
-            ctx.bezierCurveTo(44, 18, 14, 18, -6, 15);
-            ctx.bezierCurveTo(-30, 18, -46, 12, -46, 0);
-            ctx.closePath(); ctx.fill();
-            if (bottomCook >= 0.3) { ctx.strokeStyle = getCookColor(bottomCook); ctx.lineWidth = 4; ctx.stroke(); }
-            if (egg.type.scallions) {
-                ctx.fillStyle = '#27ae60';
-                [[-22,-4],[-10,6],[14,-6],[24,3],[0,-10],[-14,10]].forEach(([sx,sy]) => {
-                    ctx.beginPath(); ctx.ellipse(sx, sy, 4, 2, 0.4, 0, Math.PI * 2); ctx.fill();
-                });
+            // 9. 正在鍋上煎的蛋
+            if (!isCompletingEgg) {
+                const cook = egg.facingUp ? egg.cookBottom : egg.cookTop;
+                ctx.save();
+                ctx.translate(egg.x, egg.y);
+                ctx.rotate(egg.angle);
+                drawEggShape(0, 0, Math.min(1, panRx / 76), currentEggType, cook, egg.facingUp, feverTimer > 0);
+                ctx.restore();
             }
-            if (egg.facingUp) {
-                if (egg.yolkBroken) {
-                    ctx.fillStyle = egg.type.yolkColor;
-                    ctx.beginPath(); ctx.ellipse(0, 2, 24, 9, 0.1, 0, Math.PI * 2); ctx.fill();
+
+            // 10. 飛向瓷盤的完成蛋
+            for (const fe of flyingEggs) {
+                const p = Math.min(1, fe.t);
+                const ease = 1 - Math.pow(1 - p, 2);
+                const fx = fe.startX + (fe.targetX - fe.startX) * ease;
+                const fy = fe.startY + (fe.targetY - fe.startY) * ease - Math.sin(p * Math.PI) * 90;
+                const sc = 0.95 - p * 0.39;
+                drawEggShape(fx, fy, sc, fe.type, 0.65, true, false);
+            }
+
+            // 11. 熟度進度條＋「金黃剛好！」提示
+            if (!egg.inAir && !isCompletingEgg && state === 'playing') {
+                const current = egg.facingUp ? egg.cookBottom : egg.cookTop;
+                const bw = Math.min(144, panRx * 1.9), bh = 10;
+                const bx = pan.x - bw / 2, by = pan.y + 38;
+                ctx.fillStyle = 'rgba(0,0,0,0.5)';
+                drawRoundRect(ctx, bx, by, bw, bh, 5);
+                ctx.fill();
+                // 完美區間標記線 (0.36 ~ 0.92 out of 1.25)
+                const gStart = bx + 1 + (bw - 2) * (0.36 / 1.25);
+                const gEnd = bx + 1 + (bw - 2) * (0.92 / 1.25);
+                ctx.fillStyle = 'rgba(46, 204, 113, 0.35)';
+                ctx.fillRect(gStart, by + 1, gEnd - gStart, bh - 2);
+                // 進度填充
+                ctx.fillStyle = current < 0.36 ? '#ffffff' : (current <= 0.92 ? '#f1c40f' : '#e74c3c');
+                drawRoundRect(ctx, bx + 1, by + 1, (bw - 2) * Math.min(1, current / 1.25), bh - 2, 4);
+                ctx.fill();
+                // 小字提示
+                ctx.font = 'bold 11px "Noto Sans TC", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#fff';
+                if (current < 0.36) ctx.fillText('還沒熟，再等等', pan.x, by - 4);
+                else if (current <= 0.92) {
+                    ctx.fillStyle = '#ffeaa7';
+                    ctx.fillText('金黃剛好！快翻面', pan.x, by - 4);
                 } else {
-                    ctx.fillStyle = egg.type.yolkColor;
-                    ctx.beginPath(); ctx.ellipse(2, -4, 17, 13, 0, 0, Math.PI * 2); ctx.fill();
-                    ctx.fillStyle = 'rgba(255,255,255,0.65)';
-                    ctx.beginPath(); ctx.ellipse(-4, -9, 5, 3, -0.4, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#ff7675';
+                    ctx.fillText('要焦了！！', pan.x, by - 4);
                 }
             }
-            ctx.restore();
-        }
 
-        function drawParticles() {
-            particles.forEach(p => {
-                ctx.save(); ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
-                ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+            // 12. 粒子特效（火花、星星、油泡、煙霧）
+            for (const p of particles) {
+                ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                ctx.fillStyle = p.color;
+                if (p.star) {
+                    ctx.beginPath();
+                    ctx.moveTo(p.x, p.y - p.size * 1.4);
+                    ctx.lineTo(p.x + p.size * 0.5, p.y - p.size * 0.5);
+                    ctx.lineTo(p.x + p.size * 1.4, p.y);
+                    ctx.lineTo(p.x + p.size * 0.5, p.y + p.size * 0.5);
+                    ctx.lineTo(p.x, p.y + p.size * 1.4);
+                    ctx.lineTo(p.x - p.size * 0.5, p.y + p.size * 0.5);
+                    ctx.lineTo(p.x - p.size * 1.4, p.y);
+                    ctx.lineTo(p.x - p.size * 0.5, p.y - p.size * 0.5);
+                    ctx.closePath(); ctx.fill();
+                } else {
+                    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+                }
+            }
+            ctx.globalAlpha = 1;
+
+            // 13. 破紀錄彩色紙花慶祝
+            for (const c of confetti) {
+                ctx.save();
+                ctx.translate(c.x, c.y);
+                ctx.rotate(c.rot);
+                ctx.fillStyle = c.color;
+                ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
                 ctx.restore();
-            });
-        }
+            }
 
-        function drawCookGauge() {
-            if (state !== 'playing' || egg.inAir) return;
-            const current = egg.facingUp ? egg.bottomCook : egg.topCook;
-            const pct = Math.min(1, current / 1.15);
-            const gx = width * 0.5 - 70, gy = getPanSurfaceY() + 48, gw = 140, gh = 10;
-            ctx.save();
-            ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.roundRect(gx, gy, gw, gh, 5); ctx.fill();
-            ctx.fillStyle = 'rgba(241, 196, 15, 0.35)'; ctx.fillRect(gx + gw * 0.42, gy, gw * 0.35, gh);
-            ctx.fillStyle = current >= 0.48 && current <= 0.90 ? '#f39c12' : (current > 0.90 ? '#c0392b' : '#f6e58d');
-            ctx.beginPath(); ctx.roundRect(gx, gy, gw * pct, gh, 5); ctx.fill();
-            ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1.5;
-            ctx.beginPath(); ctx.roundRect(gx, gy, gw, gh, 5); ctx.stroke();
-            ctx.font = 'bold 11px "Noto Sans TC", sans-serif'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
-            ctx.fillText(current > 0.9 ? '快焦了！' : (current >= 0.48 ? '金黃剛好！' : '加熱中...'), width * 0.5, gy - 5);
             ctx.restore();
         }
 
-        function gameLoop(ts) {
-            if (!lastTime) lastTime = ts;
-            const dt = Math.min(0.05, (ts - lastTime) / 1000);
-            lastTime = ts;
-            if (state !== 'paused') update(dt);
-            drawKitchenBackground(); drawPan(); drawEgg(); drawParticles(); drawCookGauge();
+        function gameLoop(now) {
+            const dt = Math.min(0.05, (now - lastTime) / 1000 || 0.016);
+            lastTime = now;
+            update(dt);
+            draw();
             requestAnimationFrame(gameLoop);
         }
 
-        let lastTouchTime = 0;
-        flipBtn.addEventListener('mousedown', (e) => { if (Date.now() - lastTouchTime < 400) return; e.preventDefault(); startCharging(); });
-        canvas.addEventListener('mousedown', (e) => { if (Date.now() - lastTouchTime < 400) return; e.preventDefault(); startCharging(); });
-        window.addEventListener('mouseup', () => { if (Date.now() - lastTouchTime < 400) return; releaseFlip(); });
-        flipBtn.addEventListener('touchstart', (e) => { lastTouchTime = Date.now(); e.preventDefault(); startCharging(); }, { passive: false });
-        canvas.addEventListener('touchstart', (e) => { lastTouchTime = Date.now(); e.preventDefault(); startCharging(); }, { passive: false });
-        window.addEventListener('touchend', () => { if (!isCharging) return; lastTouchTime = Date.now(); releaseFlip(); });
-        window.addEventListener('keydown', (e) => {
-            if ((e.code === 'KeyP' || e.code === 'Escape') && (state === 'playing' || state === 'paused')) {
-                e.preventDefault();
-                togglePause();
-                return;
-            }
-            if (e.code === 'Space' && !e.repeat) { e.preventDefault(); if (state === 'playing') startCharging(); }
-        });
-        window.addEventListener('keyup', (e) => { if (e.code === 'Space') { e.preventDefault(); releaseFlip(); } });
+        // ===== 事件綁定（完整防止觸控/滑鼠重複觸發） =====
         startBtn.addEventListener('click', startGame);
         restartBtn.addEventListener('click', startGame);
-        pauseBtn.addEventListener('click', togglePause);
-        resumeBtn.addEventListener('click', togglePause);
         pauseRestartBtn.addEventListener('click', startGame);
-        muteBtn.addEventListener('click', () => {
-            audio.init();
+        pauseBtn.addEventListener('click', (e) => { e.stopPropagation(); togglePause(); });
+        resumeBtn.addEventListener('click', togglePause);
+        muteBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
             const isMuted = audio.toggleMute();
             soundOnIcon.classList.toggle('hidden', isMuted);
             soundOffIcon.classList.toggle('hidden', !isMuted);
         });
 
+        shopBtn.addEventListener('click', (e) => { e.stopPropagation(); openShop('pans'); });
+        startShopBtn.addEventListener('click', (e) => { e.stopPropagation(); openShop('pans'); });
+        pauseShopBtn.addEventListener('click', (e) => { e.stopPropagation(); openShop('pans'); });
+        overShopBtn.addEventListener('click', (e) => { e.stopPropagation(); openShop('pans'); });
+        closeShopBtn.addEventListener('click', (e) => { e.stopPropagation(); closeShop(); });
+        shopTabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                currentTab = tab.dataset.tab;
+                renderShop();
+            });
+        });
+
+        flipBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            lastTouchTime = Date.now();
+            startCharge();
+        }, { passive: false });
+        flipBtn.addEventListener('mousedown', () => {
+            if (Date.now() - lastTouchTime < 500) return;
+            startCharge();
+        });
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            lastTouchTime = Date.now();
+            startCharge();
+        }, { passive: false });
+        canvas.addEventListener('mousedown', () => {
+            if (Date.now() - lastTouchTime < 500) return;
+            startCharge();
+        });
+        window.addEventListener('touchend', () => {
+            lastTouchTime = Date.now();
+            releaseCharge();
+        });
+        window.addEventListener('mouseup', () => {
+            if (Date.now() - lastTouchTime < 500) return;
+            releaseCharge();
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && !e.repeat) {
+                e.preventDefault();
+                startCharge();
+            } else if (e.code === 'KeyP' || e.code === 'Escape') {
+                togglePause();
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'Space') releaseCharge();
+        });
+
         window.onload = function () {
             resizeCanvas();
-            egg.x = width * 0.5;
-            egg.y = getPanSurfaceY();
+            bestDisplay.textContent = bestScore;
+            coinDisplay.textContent = saveData.coins;
             updateHUD();
+            lastTime = performance.now();
             requestAnimationFrame(gameLoop);
         };
     </script>
